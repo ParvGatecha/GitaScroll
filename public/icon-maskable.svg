@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlowM" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#1E3256" />
+      <stop offset="70%" stop-color="#101B30" />
+      <stop offset="100%" stop-color="#0B1322" />
+    </radialGradient>
+    <linearGradient id="goldGradM" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D79B" />
+      <stop offset="50%" stop-color="#D6AD69" />
+      <stop offset="100%" stop-color="#B18442" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed solid/gradient square background for Android maskable safe zone -->
+  <rect width="512" height="512" fill="url(#bgGlowM)" />
+
+  <!-- Centered artwork scaled inside the central 72% safe zone (14% margin on all sides) -->
+  <g transform="translate(72, 74) scale(0.72)">
+    <circle cx="256" cy="240" r="146" fill="#D6AD69" fill-opacity="0.07" />
+    <circle cx="256" cy="240" r="120" fill="none" stroke="#D6AD69" stroke-opacity="0.22" stroke-width="3" />
+
+    <g fill="none" stroke="url(#goldGradM)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M256 112 C282 148, 286 184, 256 218 C226 184, 230 148, 256 112 Z" fill="#D6AD69" fill-opacity="0.2" />
+      <path d="M250 218 C212 204, 186 174, 186 142 C214 148, 238 172, 250 218 Z" fill="#D6AD69" fill-opacity="0.14" />
+      <path d="M262 218 C300 204, 326 174, 326 142 C298 148, 274 172, 262 218 Z" fill="#D6AD69" fill-opacity="0.14" />
+      <path d="M236 226 C188 228, 148 206, 134 182 C168 180, 206 196, 236 226 Z" />
+      <path d="M276 226 C324 228, 364 206, 378 182 C344 180, 306 196, 276 226 Z" />
+    </g>
+
+    <g fill="none" stroke="url(#goldGradM)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M126 254 C174 238, 224 244, 256 270 C288 244, 338 238, 386 254 L386 356 C338 340, 288 346, 256 372 C224 346, 174 340, 126 356 Z" fill="#162642" fill-opacity="0.94" />
+      <line x1="256" y1="270" x2="256" y2="372" stroke-width="9" />
+      <path d="M158 286 C184 280, 208 282, 230 294" stroke-width="7" stroke-opacity="0.85" />
+      <path d="M158 314 C184 308, 208 310, 230 322" stroke-width="7" stroke-opacity="0.6" />
+      <path d="M354 286 C328 280, 304 282, 282 294" stroke-width="7" stroke-opacity="0.85" />
+      <path d="M354 314 C328 308, 304 310, 282 322" stroke-width="7" stroke-opacity="0.6" />
+    </g>
+
+    <circle cx="256" cy="236" r="8" fill="#F2D79B" />
+  </g>
+</svg>
