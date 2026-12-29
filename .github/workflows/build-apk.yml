@@ -30,9 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Configure APP_URL in GitHub Actions Variables or pass it via workflow_dispatch
-      LIVE_APP_URL: ${{ github.event.inputs.app_url || vars.GITASCROLL_APP_URL || '' }}
+      LIVE_APP_URL: ${{ inputs.app_url || vars.GITASCROLL_APP_URL || '' }}
       AWS_REGION: ap-south-1
       S3_BUCKET: ${{ vars.GITASCROLL_APK_S3_BUCKET || '' }}
+      # Step-level `if:` cannot reference `secrets` directly, so expose boolean flags here
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_AWS_ROLE: ${{ secrets.AWS_ROLE_ARN != '' }}
 
     steps:
       - name: Checkout repository
@@ -42,7 +45,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Set up Java 21 (for Android Gradle build)
         uses: actions/setup-java@v4
@@ -64,6 +66,7 @@ jobs:
       - name: Configure Capacitor to load live AWS site (optional remote shell)
         if: ${{ env.LIVE_APP_URL != '' }}
         run: |
+          rm -f capacitor.config.ts
           node -e '
             const fs = require("fs");
             const appUrl = process.env.LIVE_APP_URL.replace(/\/+$/, "");
@@ -110,7 +113,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../GitaScroll.apk
 
       - name: Sign Release APK (when keystore secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
         working-directory: android
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -135,14 +138,14 @@ jobs:
           retention-days: 30
 
       - name: Upload GitaScroll.apk to Amazon S3 (optional)
-        if: ${{ (github.event.inputs.upload_to_s3 == 'true' || github.event_name == 'push') && env.S3_BUCKET != '' && secrets.AWS_ROLE_ARN != '' }}
+        if: ${{ (inputs.upload_to_s3 == true || github.event_name == 'push') && env.S3_BUCKET != '' && env.HAS_AWS_ROLE == 'true' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ap-south-1
 
       - name: Copy APK to S3 bucket for direct mobile download
-        if: ${{ (github.event.inputs.upload_to_s3 == 'true' || github.event_name == 'push') && env.S3_BUCKET != '' && secrets.AWS_ROLE_ARN != '' }}
+        if: ${{ (inputs.upload_to_s3 == true || github.event_name == 'push') && env.S3_BUCKET != '' && env.HAS_AWS_ROLE == 'true' }}
         run: |
           aws s3 cp GitaScroll.apk "s3://${S3_BUCKET}/downloads/GitaScroll.apk" \
             --content-type "application/vnd.android.package-archive" \
