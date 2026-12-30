@@ -344,13 +344,24 @@ app.get('/api/daily', async (_req, res) => {
 });
 
 app.get('/api/subscriptions/plans', (_req, res) => {
-  const razorpayKeyId = process.env['RAZORPAY_KEY_ID'] || '';
-  const razorpaySecret = process.env['RAZORPAY_KEY_SECRET'] || '';
+  const razorpayKeyId = (process.env['RAZORPAY_KEY_ID'] || '').trim();
+  const razorpaySecret = (process.env['RAZORPAY_KEY_SECRET'] || '').trim();
+  const configured = Boolean(razorpayKeyId && razorpaySecret);
+  const mode: 'test' | 'live' | 'unconfigured' = !configured
+    ? 'unconfigured'
+    : razorpayKeyId.startsWith('rzp_live_')
+      ? 'live'
+      : 'test';
   res.json({
     currency: 'INR',
     provider: 'razorpay',
-    razorpayConfigured: Boolean(razorpayKeyId && razorpaySecret),
+    razorpayConfigured: configured,
     razorpayKeyId: razorpayKeyId || null,
+    checkout: {
+      provider: 'razorpay',
+      ready: configured,
+      mode,
+    },
     revenueCatConfigured: Boolean(process.env['REVENUECAT_SECRET_KEY']),
     plans: SUBSCRIPTION_PLANS,
   });
@@ -602,7 +613,24 @@ function timingSafeHexEqual(expectedHex: string, providedHex: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+const processedWebhookEvents = new Set<string>();
+function markWebhookEventSeen(eventId: string): boolean {
+  if (!eventId) return false;
+  if (processedWebhookEvents.has(eventId)) return true;
+  if (processedWebhookEvents.size >= 1000) {
+    const oldest = processedWebhookEvents.values().next().value;
+    if (oldest) processedWebhookEvents.delete(oldest);
+  }
+  processedWebhookEvents.add(eventId);
+  return false;
+}
+
 app.post('/api/payments/razorpay/create-order', requireAuth, async (req: AuthRequest, res) => {
+  if (!checkRateLimit(`payments:orders:${req.user!.uid}`, 12)) {
+    res.status(429).json({ error: 'Too many payment attempts. Please wait a minute and retry.' });
+    return;
+  }
+
   const creds = getRazorpayCredentials();
   if (!creds) {
     res.status(503).json({
@@ -678,6 +706,11 @@ app.post('/api/payments/razorpay/create-order', requireAuth, async (req: AuthReq
 });
 
 app.post('/api/payments/razorpay/verify', requireAuth, async (req: AuthRequest, res) => {
+  if (!checkRateLimit(`payments:verify:${req.user!.uid}`, 20)) {
+    res.status(429).json({ active: false, error: 'Too many verification requests. Please wait a moment.' });
+    return;
+  }
+
   const creds = getRazorpayCredentials();
   if (!creds) {
     res.status(503).json({ configured: false, active: false, error: 'Razorpay is not configured.' });
@@ -769,10 +802,28 @@ app.post('/api/payments/razorpay/verify', requireAuth, async (req: AuthRequest, 
   }
 });
 
+// Record cancelled/failed checkout attempts (ported from ERA pattern)
+app.post('/api/payments/razorpay/fail', requireAuth, async (req: AuthRequest, res) => {
+  if (!checkRateLimit(`payments:fail:${req.user!.uid}`, 20)) {
+    res.status(429).json({ updated: false });
+    return;
+  }
+  const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.slice(0, 80) : '';
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.slice(0, 300) : 'Cancelled at checkout';
+  if (orderId) {
+    console.info(`Razorpay checkout incomplete: uid=${req.user!.uid} order=${orderId} reason=${reason}`);
+  }
+  res.json({ updated: Boolean(orderId) });
+});
+
 // Razorpay webhook: set URL to https://gitascroll.amplify.app/api/webhooks/razorpay
 // and Secret to RAZORPAY_WEBHOOK_SECRET in Razorpay Dashboard → Settings → Webhooks.
 app.post('/api/webhooks/razorpay', async (req, res) => {
-  const webhookSecret = (process.env['RAZORPAY_WEBHOOK_SECRET'] || '').trim();
+  const webhookSecret = (
+    process.env['RAZORPAY_WEBHOOK_SECRET'] ||
+    process.env['PAYMENT_WEBHOOK_SECRET'] ||
+    ''
+  ).trim();
   if (!webhookSecret) {
     res.status(503).json({ error: 'Razorpay webhook is not configured.' });
     return;
@@ -797,11 +848,18 @@ app.post('/api/webhooks/razorpay', async (req, res) => {
 
   const eventType = String(req.body?.event || '');
   const paymentEntity = req.body?.payload?.payment?.entity as
-    | { notes?: Record<string, string>; id?: string }
+    | { notes?: Record<string, string>; id?: string; error_description?: string }
     | undefined;
   const orderEntity = req.body?.payload?.order?.entity as
     | { notes?: Record<string, string>; id?: string }
     | undefined;
+
+  const eventId = String(req.headers['x-razorpay-event-id'] || '');
+  const dedupKey = eventId || `${eventType}:${orderEntity?.id || 'no-order'}:${paymentEntity?.id || 'no-pay'}`;
+  if (markWebhookEventSeen(dedupKey)) {
+    res.status(200).json({ received: true, duplicateIgnored: true });
+    return;
+  }
 
   const notes = paymentEntity?.notes || orderEntity?.notes || {};
   const firebaseUid = notes['firebaseUid'];
@@ -810,6 +868,14 @@ app.post('/api/webhooks/razorpay', async (req, res) => {
 
   if (!firebaseUid) {
     res.status(200).json({ ignored: true });
+    return;
+  }
+
+  if (eventType === 'payment.failed') {
+    console.info(
+      `Razorpay payment failed: uid=${firebaseUid} payment=${paymentEntity?.id || 'n/a'} reason=${paymentEntity?.error_description?.slice(0, 200) || 'unknown'}`,
+    );
+    res.status(200).json({ received: true, status: 'failed' });
     return;
   }
 

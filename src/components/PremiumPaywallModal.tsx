@@ -39,8 +39,9 @@ function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)));
-      existing.addEventListener('error', () => resolve(false));
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      window.setTimeout(() => resolve(Boolean(window.Razorpay)), 3500);
       return;
     }
     const script = document.createElement('script');
@@ -77,6 +78,21 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
   const [checking, setChecking] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'info' | 'success' | 'error'>('info');
+
+  const [checkoutMode, setCheckoutMode] = useState<'test' | 'live' | 'unconfigured' | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch('/api/subscriptions/plans')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { checkout?: { mode?: 'test' | 'live' | 'unconfigured' } } | null) => {
+        if (active && d?.checkout?.mode) setCheckoutMode(d.checkout.mode);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) ?? plans[0];
 
@@ -126,13 +142,14 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         return;
       }
 
+      const currentOrderId = orderData.orderId;
       const rzp = new window.Razorpay({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: 'GitaScroll',
         description: `${orderData.plan?.nameEnglish ?? selectedPlan?.nameEnglish ?? 'Premium'} (${orderData.plan?.periodLabel ?? ''})`,
-        order_id: orderData.orderId,
+        order_id: currentOrderId,
         prefill: {
           name: userName || undefined,
           email: userEmail || undefined,
@@ -175,14 +192,31 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         modal: {
           ondismiss: () => {
             setChecking(false);
+            void authFetch('/api/payments/razorpay/fail', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderId: currentOrderId,
+                reason: 'Checkout modal closed before completion.',
+              }),
+            }).catch(() => {});
           },
         },
       });
 
       rzp.on('payment.failed', (resp) => {
+        const desc = resp.error?.description || 'Payment failed or was cancelled. Please try again.';
         setStatusTone('error');
-        setStatusMessage(resp.error?.description || 'Payment failed or was cancelled. Please try again.');
+        setStatusMessage(desc);
         setChecking(false);
+        void authFetch('/api/payments/razorpay/fail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: currentOrderId,
+            reason: desc,
+          }),
+        }).catch(() => {});
       });
 
       rzp.open();
@@ -289,7 +323,11 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
             <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
               <ShieldCheck className="w-4 h-4 text-[#D6AD69] shrink-0" />
               <span>
-                Secured by Razorpay · UPI, GPay, PhonePe, Cards &amp; Netbanking
+                {checkoutMode === 'test'
+                  ? 'Razorpay Test Mode · INR (no real charge)'
+                  : checkoutMode === 'live'
+                    ? 'Razorpay Secure · Live UPI, GPay, PhonePe, Cards & Netbanking'
+                    : 'Secured by Razorpay · UPI, GPay, PhonePe, Cards & Netbanking'}
               </span>
             </div>
 
