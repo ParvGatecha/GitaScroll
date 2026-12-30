@@ -883,6 +883,8 @@ export default function App() {
           plans={plans}
           isSignedIn={Boolean(user)}
           isPremium={isPremium}
+          userEmail={user?.email}
+          userName={user?.displayName}
           onSignIn={() => void handleSignIn()}
           onSubscriptionVerified={(active) => setIsPremium(active)}
           onClose={() => setShowPaywall(false)}

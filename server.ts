@@ -66,7 +66,15 @@ async function getCachedCorpusVerses() {
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '4mb' }));
+app.use(
+  express.json({
+    limit: '4mb',
+    verify: (req, _res, buf) => {
+      // Preserve exact raw request bytes for Razorpay webhook HMAC-SHA256 verification
+      (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+    },
+  }),
+);
 
 // Sliding-window rate limiter & guest AI daily allowance tracker
 const aiRateBuckets = new Map<string, number[]>();
@@ -336,9 +344,13 @@ app.get('/api/daily', async (_req, res) => {
 });
 
 app.get('/api/subscriptions/plans', (_req, res) => {
+  const razorpayKeyId = process.env['RAZORPAY_KEY_ID'] || '';
+  const razorpaySecret = process.env['RAZORPAY_KEY_SECRET'] || '';
   res.json({
     currency: 'INR',
-    provider: 'revenuecat',
+    provider: 'razorpay',
+    razorpayConfigured: Boolean(razorpayKeyId && razorpaySecret),
+    razorpayKeyId: razorpayKeyId || null,
     revenueCatConfigured: Boolean(process.env['REVENUECAT_SECRET_KEY']),
     plans: SUBSCRIPTION_PLANS,
   });
@@ -564,6 +576,274 @@ app.delete('/api/profile', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Account deletion API error:', error);
     res.status(500).json({ error: 'Failed to delete account data.' });
+  }
+});
+
+// --- RAZORPAY BILLING (ORDERS, SIGNATURE VERIFICATION & WEBHOOK) ---
+
+function getRazorpayCredentials() {
+  const keyId = (process.env['RAZORPAY_KEY_ID'] || '').trim();
+  const keySecret = (process.env['RAZORPAY_KEY_SECRET'] || '').trim();
+  if (!keyId || !keySecret) return null;
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  return { keyId, keySecret, authHeader };
+}
+
+function computePlanExpiryIso(planId: string): string | null {
+  if (planId === 'lifetime') return null;
+  const days = planId === 'annual' ? 365 : 30;
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function timingSafeHexEqual(expectedHex: string, providedHex: string): boolean {
+  const a = Buffer.from(expectedHex.toLowerCase(), 'utf8');
+  const b = Buffer.from(providedHex.toLowerCase(), 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+app.post('/api/payments/razorpay/create-order', requireAuth, async (req: AuthRequest, res) => {
+  const creds = getRazorpayCredentials();
+  if (!creds) {
+    res.status(503).json({
+      configured: false,
+      error:
+        'Razorpay is not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to enable live UPI & Card payments.',
+    });
+    return;
+  }
+
+  const planId = typeof req.body?.planId === 'string' ? req.body.planId : '';
+  const plan = SUBSCRIPTION_PLANS.find((p) => p.id === planId);
+  if (!plan) {
+    res.status(400).json({ error: 'Invalid subscription plan selected.' });
+    return;
+  }
+
+  const amountPaise = Math.round(plan.priceInr * 100);
+  const receipt = `gs_${plan.id}_${Date.now().toString(36)}`.slice(0, 40);
+
+  try {
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: creds.authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount: amountPaise,
+        currency: 'INR',
+        receipt,
+        notes: {
+          firebaseUid: req.user!.uid,
+          planId: plan.id,
+          productId: plan.productId,
+        },
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    const data = (await rzpRes.json()) as {
+      id?: string;
+      amount?: number;
+      currency?: string;
+      error?: { description?: string };
+    };
+    if (!rzpRes.ok || !data.id) {
+      console.error('Razorpay order creation failed:', data);
+      res.status(502).json({
+        configured: true,
+        error: data.error?.description || 'Unable to create Razorpay order right now.',
+      });
+      return;
+    }
+
+    res.json({
+      configured: true,
+      keyId: creds.keyId,
+      orderId: data.id,
+      amount: data.amount ?? amountPaise,
+      currency: data.currency ?? 'INR',
+      plan: {
+        id: plan.id,
+        nameEnglish: plan.nameEnglish,
+        priceInr: plan.priceInr,
+        periodLabel: plan.periodLabel,
+      },
+    });
+  } catch (error) {
+    console.error('Razorpay create-order error:', error);
+    res.status(500).json({ configured: true, error: 'Payment initialization failed.' });
+  }
+});
+
+app.post('/api/payments/razorpay/verify', requireAuth, async (req: AuthRequest, res) => {
+  const creds = getRazorpayCredentials();
+  if (!creds) {
+    res.status(503).json({ configured: false, active: false, error: 'Razorpay is not configured.' });
+    return;
+  }
+
+  const orderId = typeof req.body?.razorpay_order_id === 'string' ? req.body.razorpay_order_id.trim() : '';
+  const paymentId = typeof req.body?.razorpay_payment_id === 'string' ? req.body.razorpay_payment_id.trim() : '';
+  const signature = typeof req.body?.razorpay_signature === 'string' ? req.body.razorpay_signature.trim() : '';
+  const planId = typeof req.body?.planId === 'string' ? req.body.planId : '';
+
+  if (!orderId || !paymentId || !signature) {
+    res.status(400).json({ active: false, error: 'Missing Razorpay payment confirmation fields.' });
+    return;
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', creds.keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+
+  if (!timingSafeHexEqual(expectedSig, signature)) {
+    res.status(400).json({ active: false, error: 'Payment signature verification failed.' });
+    return;
+  }
+
+  try {
+    // Double-check authoritative payment & order details with Razorpay REST API
+    const payRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { Authorization: creds.authHeader },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!payRes.ok) {
+      res.status(502).json({ active: false, error: 'Unable to confirm payment with Razorpay.' });
+      return;
+    }
+
+    const payment = (await payRes.json()) as {
+      order_id?: string;
+      status?: string;
+      amount?: number;
+      currency?: string;
+      notes?: Record<string, string>;
+    };
+
+    const resolvedPlanId = payment.notes?.['planId'] || planId;
+    const plan = SUBSCRIPTION_PLANS.find((p) => p.id === resolvedPlanId);
+    const expectedPaise = plan ? Math.round(plan.priceInr * 100) : 0;
+
+    if (
+      !plan ||
+      payment.order_id !== orderId ||
+      payment.currency !== 'INR' ||
+      payment.amount !== expectedPaise ||
+      (payment.status !== 'captured' && payment.status !== 'authorized')
+    ) {
+      res.status(400).json({ active: false, error: 'Payment amount or status did not match plan.' });
+      return;
+    }
+
+    if (payment.notes?.['firebaseUid'] && payment.notes['firebaseUid'] !== req.user!.uid) {
+      res.status(403).json({ active: false, error: 'Payment does not belong to this account.' });
+      return;
+    }
+
+    const expiresAt = computePlanExpiryIso(plan.id);
+    await getOrCreateProfile(
+      req.user!.uid,
+      req.user!.email ?? `${req.user!.uid}@gitascroll.local`,
+      req.user!.name,
+    );
+    await upsertSubscriptionByFirebaseUidDb(req.user!.uid, {
+      active: true,
+      entitlementId: plan.productId,
+      expiresAt,
+      provider: 'razorpay',
+    });
+
+    res.json({
+      configured: true,
+      active: true,
+      provider: 'razorpay',
+      planId: plan.id,
+      expiresAt,
+    });
+  } catch (error) {
+    console.error('Razorpay verify error:', error);
+    res.status(500).json({ active: false, error: 'Failed to verify payment.' });
+  }
+});
+
+// Razorpay webhook: set URL to https://gitascroll.amplify.app/api/webhooks/razorpay
+// and Secret to RAZORPAY_WEBHOOK_SECRET in Razorpay Dashboard → Settings → Webhooks.
+app.post('/api/webhooks/razorpay', async (req, res) => {
+  const webhookSecret = (process.env['RAZORPAY_WEBHOOK_SECRET'] || '').trim();
+  if (!webhookSecret) {
+    res.status(503).json({ error: 'Razorpay webhook is not configured.' });
+    return;
+  }
+
+  const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+  const providedSig = String(req.headers['x-razorpay-signature'] || '');
+  if (!rawBody || !providedSig) {
+    res.status(401).json({ error: 'Missing Razorpay webhook signature.' });
+    return;
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', webhookSecret)
+    .update(rawBody)
+    .digest('hex');
+
+  if (!timingSafeHexEqual(expectedSig, providedSig)) {
+    res.status(401).json({ error: 'Invalid Razorpay webhook signature.' });
+    return;
+  }
+
+  const eventType = String(req.body?.event || '');
+  const paymentEntity = req.body?.payload?.payment?.entity as
+    | { notes?: Record<string, string>; id?: string }
+    | undefined;
+  const orderEntity = req.body?.payload?.order?.entity as
+    | { notes?: Record<string, string>; id?: string }
+    | undefined;
+
+  const notes = paymentEntity?.notes || orderEntity?.notes || {};
+  const firebaseUid = notes['firebaseUid'];
+  const planId = notes['planId'];
+  const plan = SUBSCRIPTION_PLANS.find((p) => p.id === planId);
+
+  if (!firebaseUid) {
+    res.status(200).json({ ignored: true });
+    return;
+  }
+
+  try {
+    if (eventType === 'payment.captured' || eventType === 'order.paid') {
+      if (!plan) {
+        res.status(200).json({ ignored: true, reason: 'unknown_plan' });
+        return;
+      }
+      const sync = await upsertSubscriptionByFirebaseUidDb(firebaseUid, {
+        active: true,
+        entitlementId: plan.productId,
+        expiresAt: computePlanExpiryIso(plan.id),
+        provider: 'razorpay',
+      });
+      res.status(200).json({ ok: true, updated: sync.updated, active: true });
+      return;
+    }
+
+    if (eventType === 'refund.processed' || eventType === 'subscription.cancelled' || eventType === 'subscription.halted') {
+      const sync = await upsertSubscriptionByFirebaseUidDb(firebaseUid, {
+        active: false,
+        entitlementId: plan?.productId ?? 'gitascroll_premium',
+        expiresAt: new Date().toISOString(),
+        provider: 'razorpay',
+      });
+      res.status(200).json({ ok: true, updated: sync.updated, active: false });
+      return;
+    }
+
+    res.status(200).json({ ignored: true, event: eventType });
+  } catch (error) {
+    console.error('Razorpay webhook error:', error);
+    res.status(500).json({ error: 'Webhook processing failed.' });
   }
 });
 

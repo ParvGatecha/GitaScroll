@@ -919,9 +919,11 @@ export async function upsertSubscriptionByFirebaseUidDb(
     active: boolean;
     entitlementId: string;
     expiresAt: string | null;
+    provider?: 'razorpay' | 'revenuecat';
   },
 ) {
   try {
+    const provider = params.provider ?? 'razorpay';
     const [profile] = await db
       .select({ id: profiles.id })
       .from(profiles)
@@ -939,7 +941,7 @@ export async function upsertSubscriptionByFirebaseUidDb(
       .values({
         userId: profile.id,
         tier: params.active ? 'premium' : 'free',
-        provider: 'revenuecat',
+        provider,
         entitlementId: params.entitlementId,
         status: params.active ? 'active' : 'inactive',
         expiresAt: validExpiresAt,
@@ -949,7 +951,7 @@ export async function upsertSubscriptionByFirebaseUidDb(
         target: subscriptions.userId,
         set: {
           tier: params.active ? 'premium' : 'free',
-          provider: 'revenuecat',
+          provider,
           entitlementId: params.entitlementId,
           status: params.active ? 'active' : 'inactive',
           expiresAt: validExpiresAt,
@@ -959,7 +961,7 @@ export async function upsertSubscriptionByFirebaseUidDb(
 
     return { updated: true as const };
   } catch (error) {
-    console.error('Upsert RevenueCat subscription failed:', error);
+    console.error('Upsert subscription failed:', error);
     throw new Error('Failed to save subscription state.', { cause: error });
   }
 }

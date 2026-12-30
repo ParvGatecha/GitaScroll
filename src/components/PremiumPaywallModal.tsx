@@ -1,6 +1,6 @@
 // src/components/PremiumPaywallModal.tsx
 import React, { useState } from 'react';
-import { Check, Crown, ShieldCheck, X } from 'lucide-react';
+import { Check, Crown, Loader2, ShieldCheck, X } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
 
 export interface SubscriptionPlanItem {
@@ -15,10 +15,49 @@ export interface SubscriptionPlanItem {
   features: string[];
 }
 
+interface RazorpayCheckoutResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: string, handler: (resp: { error?: { description?: string } }) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 interface PremiumPaywallModalProps {
   plans: SubscriptionPlanItem[];
   isSignedIn: boolean;
   isPremium: boolean;
+  userEmail?: string;
+  userName?: string;
   onSignIn: () => void;
   onSubscriptionVerified?: (active: boolean) => void;
   onClose: () => void;
@@ -28,6 +67,8 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
   plans,
   isSignedIn,
   isPremium,
+  userEmail,
+  userName,
   onSignIn,
   onSubscriptionVerified,
   onClose,
@@ -35,40 +76,129 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
   const [selectedPlanId, setSelectedPlanId] = useState<string>('annual');
   const [checking, setChecking] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<'info' | 'success' | 'error'>('info');
 
-  const handleVerifyOrCheckout = async () => {
+  const selectedPlan = plans.find((p) => p.id === selectedPlanId) ?? plans[0];
+
+  const handleCheckout = async () => {
     if (!isSignedIn) {
-      setStatusMessage('Sign in with Google first to connect your subscription entitlement.');
+      setStatusTone('info');
+      setStatusMessage('Sign in with Google first so your Premium access syncs across all devices.');
       onSignIn();
       return;
     }
 
     setChecking(true);
     setStatusMessage(null);
+    setStatusTone('info');
+
     try {
-      const res = await authFetch('/api/subscriptions/verify', {
+      const orderRes = await authFetch('/api/payments/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ planId: selectedPlanId }),
       });
-      const data = await res.json();
-      if (typeof data.active === 'boolean') {
-        onSubscriptionVerified?.(data.active);
-      }
-      if (data.active) {
-        setStatusMessage('Your GitaScroll Premium entitlement is active.');
-      } else {
+      const orderData = (await orderRes.json()) as {
+        configured?: boolean;
+        keyId?: string;
+        orderId?: string;
+        amount?: number;
+        currency?: string;
+        error?: string;
+        plan?: { id: string; nameEnglish: string; priceInr: number; periodLabel: string };
+      };
+
+      if (!orderRes.ok || !orderData.orderId || !orderData.keyId) {
+        setStatusTone(orderData.configured === false ? 'info' : 'error');
         setStatusMessage(
-          data.error ||
-            'No active Premium entitlement was found for this account yet. Complete a purchase in the mobile app or connect store products in RevenueCat.',
+          orderData.error ||
+            'Razorpay checkout is not ready yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Amplify to enable UPI & Card payments.',
         );
+        setChecking(false);
+        return;
       }
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        setStatusTone('error');
+        setStatusMessage('Could not load Razorpay Checkout. Check your internet connection and try again.');
+        setChecking(false);
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'GitaScroll',
+        description: `${orderData.plan?.nameEnglish ?? selectedPlan?.nameEnglish ?? 'Premium'} (${orderData.plan?.periodLabel ?? ''})`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: userName || undefined,
+          email: userEmail || undefined,
+        },
+        theme: {
+          color: '#D6AD69',
+          backdrop_color: 'rgba(16, 27, 48, 0.82)',
+        },
+        handler: async (response: RazorpayCheckoutResponse) => {
+          setChecking(true);
+          setStatusTone('info');
+          setStatusMessage('Confirming your payment securely...');
+          try {
+            const verifyRes = await authFetch('/api/payments/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...response,
+                planId: selectedPlanId,
+              }),
+            });
+            const verifyData = (await verifyRes.json()) as { active?: boolean; error?: string };
+            if (verifyRes.ok && verifyData.active) {
+              setStatusTone('success');
+              setStatusMessage('Payment confirmed! GitaScroll Premium is now active on all your devices.');
+              onSubscriptionVerified?.(true);
+            } else {
+              setStatusTone('error');
+              setStatusMessage(
+                verifyData.error || 'Payment could not be verified. If debited, it will sync automatically shortly.',
+              );
+            }
+          } catch {
+            setStatusTone('error');
+            setStatusMessage('Could not confirm payment right now. Please contact support if charged.');
+          } finally {
+            setChecking(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setChecking(false);
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        setStatusTone('error');
+        setStatusMessage(resp.error?.description || 'Payment failed or was cancelled. Please try again.');
+        setChecking(false);
+      });
+
+      rzp.open();
     } catch {
-      setStatusMessage('Unable to verify subscription status right now. Please try again.');
-    } finally {
+      setStatusTone('error');
+      setStatusMessage('Unable to start checkout right now. Please try again.');
       setChecking(false);
     }
   };
+
+  const toneClass =
+    statusTone === 'success'
+      ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-300'
+      : statusTone === 'error'
+        ? 'border-rose-500/45 bg-rose-500/10 text-rose-200'
+        : 'border-[#D6AD69]/30 bg-[var(--bg-canvas)] text-[var(--text-secondary)]';
 
   return (
     <div
@@ -86,7 +216,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
             <div>
               <h2 className="font-display text-xl font-semibold">GitaScroll Premium</h2>
               <p className="text-xs text-[var(--text-muted)]">
-                All 700 verses remain free forever · Upgrade for deeper audio, journeys &amp; AI
+                All 701 verses remain free forever · Upgrade for deeper audio, journeys &amp; AI
               </p>
             </div>
           </div>
@@ -101,7 +231,6 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         </div>
 
         <div className="p-6 space-y-6">
-          {/* Free vs Premium clarity */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {plans.map((plan) => {
               const selected = selectedPlanId === plan.id;
@@ -151,7 +280,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
           </div>
 
           {statusMessage && (
-            <div className="rounded-2xl p-4 bg-[var(--bg-canvas)] border border-[#D6AD69]/30 text-xs text-[var(--text-secondary)] leading-relaxed">
+            <div className={`rounded-2xl p-4 border text-xs leading-relaxed ${toneClass}`}>
               {statusMessage}
             </div>
           )}
@@ -160,21 +289,24 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
             <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
               <ShieldCheck className="w-4 h-4 text-[#D6AD69] shrink-0" />
               <span>
-                Server-verified entitlements via RevenueCat (Android Play &amp; Apple App Store)
+                Secured by Razorpay · UPI, GPay, PhonePe, Cards &amp; Netbanking
               </span>
             </div>
 
             <button
               type="button"
               disabled={checking || isPremium}
-              onClick={() => void handleVerifyOrCheckout()}
-              className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-2xl bg-[#D6AD69] text-[#101B30] font-semibold text-sm hover:bg-[#e5c182] disabled:opacity-50 transition-colors whitespace-nowrap"
+              onClick={() => void handleCheckout()}
+              className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-2xl bg-[#D6AD69] text-[#101B30] font-semibold text-sm hover:bg-[#e5c182] disabled:opacity-50 transition-colors whitespace-nowrap flex items-center justify-center gap-2"
             >
+              {checking && <Loader2 className="w-4 h-4 animate-spin" />}
               {isPremium
                 ? 'Premium Active'
                 : checking
-                  ? 'Verifying Entitlement...'
-                  : 'Verify / Continue with RevenueCat'}
+                  ? 'Opening Razorpay...'
+                  : selectedPlan
+                    ? `Pay ₹${selectedPlan.priceInr.toLocaleString('en-IN')} with Razorpay`
+                    : 'Continue with Razorpay'}
             </button>
           </div>
         </div>
