@@ -9,9 +9,11 @@ interface PWAInstallButtonProps {
 }
 
 const DISMISS_KEY = 'gitascroll_pwa_banner_dismissed_v1';
+const DEFAULT_APK_RELEASE_URL =
+  'https://github.com/ParvGatecha/GitaScroll/releases/latest/download/GitaScroll.apk';
 const APK_DOWNLOAD_URL = (
   (import.meta.env?.VITE_APK_DOWNLOAD_URL as string | undefined) ?? ''
-).trim();
+).trim() || DEFAULT_APK_RELEASE_URL;
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'sidebar',
@@ -305,15 +307,30 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   // Default: 'sidebar' variant for Desktop persistent sidebar rail
   return (
     <>
-      <button
-        type="button"
-        onClick={() => void handlePrimaryClick()}
-        data-testid="pwa-install-sidebar-btn"
-        className="w-full min-h-[42px] px-3.5 py-2 rounded-2xl border border-[#D6AD69]/35 bg-[#D6AD69]/10 text-[#D6AD69] hover:bg-[#D6AD69]/20 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-      >
-        {isInstallable ? <Download className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
-        <span>{isInstallable ? 'Install App' : 'Install on Phone'}</span>
-      </button>
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => void handlePrimaryClick()}
+          data-testid="pwa-install-sidebar-btn"
+          className="w-full min-h-[42px] px-3.5 py-2 rounded-2xl border border-[#D6AD69]/35 bg-[#D6AD69]/10 text-[#D6AD69] hover:bg-[#D6AD69]/20 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+        >
+          {isInstallable ? <Download className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
+          <span>{isInstallable ? 'Install App' : 'Install on Phone'}</span>
+        </button>
+        {APK_DOWNLOAD_URL && (
+          <a
+            href={APK_DOWNLOAD_URL}
+            download="GitaScroll.apk"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="apk-download-sidebar-btn"
+            className="w-full min-h-[38px] px-3.5 py-1.5 rounded-2xl border border-[#D6AD69]/25 text-[#D4CFC5] hover:text-[#F9F5ED] hover:border-[#D6AD69]/45 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D6AD69]" />
+            <span>{appLanguage === 'hi' ? 'Android APK डाउनलोड करें' : 'Download Android APK'}</span>
+          </a>
+        )}
+      </div>
       {guideModal}
     </>
   );

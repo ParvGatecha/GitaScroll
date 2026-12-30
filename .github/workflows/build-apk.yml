@@ -23,7 +23,7 @@ on:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write
 
 jobs:
   build-android-apk:
@@ -41,10 +41,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 22
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Set up Java 21 (for Android Gradle build)
         uses: actions/setup-java@v4
@@ -136,6 +136,17 @@ jobs:
           name: GitaScroll-Android-APK
           path: GitaScroll.apk
           retention-days: 30
+
+      - name: Publish GitaScroll.apk to GitHub Releases (free direct download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: GitaScroll Android APK
+          body: |
+            Direct installable Android APK for GitaScroll (wraps ${{ env.LIVE_APP_URL || 'the live GitaScroll website' }}).
+            Download `GitaScroll.apk` below on your Android phone and allow installing from unknown sources.
+          files: GitaScroll.apk
+          make_latest: "true"
 
       - name: Upload GitaScroll.apk to Amazon S3 (optional)
         if: ${{ (inputs.upload_to_s3 == true || github.event_name == 'push') && env.S3_BUCKET != '' && env.HAS_AWS_ROLE == 'true' }}

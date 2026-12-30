@@ -19,11 +19,13 @@ import type { AppLanguage, AudioVoiceName, VerseData } from '../types/gita.ts';
 import { AUDIO_VOICE_OPTIONS } from '../utils/audioScript.ts';
 import { decodePcm16Chunk, TTS_SAMPLE_RATE } from '../utils/audioStream.ts';
 import {
+  buildLiveKrishnaSystemInstruction,
   downsampleFloat32,
   encodeFloat32ToPcm16,
   LIVE_CALL_LANGUAGES,
   type LiveCallLanguage,
 } from '../utils/liveCallConfig.ts';
+import { checkAskKrishnaTopicScope } from '../utils/topicGuard.ts';
 import { stopRecitation } from '../lib/audio.ts';
 
 interface LiveKrishnaCallModalProps {
@@ -90,6 +92,11 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
   const [textDraft, setTextDraft] = useState('');
 
   const wsRef = useRef<WebSocket | null>(null);
+  const directSessionRef = useRef<{
+    sendRealtimeInput: (params: { audio?: { data: string; mimeType: string }; text?: string }) => void;
+    sendContextUpdate: (params: { systemInstruction: string }) => void;
+    close: () => void;
+  } | null>(null);
   const inputCtxRef = useRef<AudioContext | null>(null);
   const outputCtxRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -164,6 +171,16 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
     if (outputCtxRef.current) {
       void outputCtxRef.current.close().catch(() => {});
       outputCtxRef.current = null;
+    }
+
+    if (directSessionRef.current) {
+      const session = directSessionRef.current;
+      directSessionRef.current = null;
+      try {
+        session.close();
+      } catch {
+        // ignore
+      }
     }
 
     if (wsRef.current) {
@@ -290,6 +307,138 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
       setMicAvailable(false);
     }
 
+    const attachMicStreaming = (
+      sendAudio: (base64Pcm16: string) => void,
+      isOpen: () => boolean,
+    ) => {
+      if (!stream) return;
+      const inputCtx = new AudioCtx({ sampleRate: 16000 });
+      inputCtxRef.current = inputCtx;
+      const source = inputCtx.createMediaStreamSource(stream);
+      const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+      processorRef.current = processor;
+
+      processor.onaudioprocess = (audioEvent) => {
+        if (mutedRef.current || !isOpen()) {
+          setMicLevel(0);
+          return;
+        }
+        const rawChannel = audioEvent.inputBuffer.getChannelData(0);
+
+        // Subtle visual energy indicator
+        let sum = 0;
+        for (let i = 0; i < rawChannel.length; i += 8) {
+          sum += rawChannel[i] * rawChannel[i];
+        }
+        const rms = Math.sqrt(sum / Math.max(1, rawChannel.length / 8));
+        setMicLevel(Math.min(1, rms * 6));
+
+        const pcm16kFloat = downsampleFloat32(rawChannel, inputCtx.sampleRate, 16000);
+        const pcmBytes = encodeFloat32ToPcm16(pcm16kFloat);
+        sendAudio(bytesToBase64(pcmBytes));
+      };
+
+      source.connect(processor);
+      processor.connect(inputCtx.destination);
+    };
+
+    const langMeta = LIVE_CALL_LANGUAGES.find((l) => l.id === selectedLang);
+    const greetingPrompt = `Greet the caller warmly in ${langMeta?.label ?? 'English'} in one brief sentence (like "${langMeta?.greetingHint ?? 'Namaste'}") and invite them to share what is on their mind.`;
+
+    // Prefer direct browser -> Gemini Live API using a short-lived ephemeral token minted
+    // server-side (/api/live-krishna/token). Works natively on AWS Amplify Gen 3 Hosting
+    // (where server WebSocket upgrades are unavailable) without exposing GEMINI_API_KEY.
+    let directStarted = false;
+    try {
+      const tokenRes = await fetch('/api/live-krishna/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lang: selectedLang,
+          voice: selectedVoice,
+          verse: contextVerse
+            ? `${contextVerse.chapterNumber}:${contextVerse.verseNumber}`
+            : undefined,
+        }),
+      });
+      if (tokenRes.ok) {
+        const tokenData = (await tokenRes.json()) as {
+          token?: string;
+          model?: string;
+        };
+        if (tokenData.token) {
+          const { GoogleGenAI, Modality } = await import('@google/genai');
+          const liveAi = new GoogleGenAI({
+            apiKey: tokenData.token,
+            httpOptions: { apiVersion: 'v1alpha' },
+          });
+          const session = await liveAi.live.connect({
+            model: tokenData.model || 'gemini-4-live',
+            config: {
+              responseModalities: [Modality.AUDIO],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: selectedVoice },
+                },
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+            },
+            callbacks: {
+              onmessage: (message) => {
+                const content = message.serverContent;
+                if (!content) return;
+                if (content.inputTranscription?.text) {
+                  appendTranscript('user', content.inputTranscription.text);
+                }
+                if (content.outputTranscription?.text) {
+                  appendTranscript('krishna', content.outputTranscription.text);
+                }
+                if (content.interrupted) {
+                  stopOutputPlayback();
+                }
+                for (const part of content.modelTurn?.parts ?? []) {
+                  if (part.inlineData?.data) {
+                    playIncomingPcm24k(part.inlineData.data);
+                  }
+                }
+              },
+              onerror: () => {
+                setErrorMsg('Live voice session encountered an interruption. Please reconnect.');
+                teardownCall('setup');
+              },
+              onclose: () => {
+                if (directSessionRef.current === session) {
+                  teardownCall('ended');
+                }
+              },
+            },
+          });
+
+          directSessionRef.current = session;
+          directStarted = true;
+          setStatus('live');
+          attachMicStreaming(
+            (b64) => {
+              directSessionRef.current?.sendRealtimeInput({
+                audio: { data: b64, mimeType: 'audio/pcm;rate=16000' },
+              });
+            },
+            () => Boolean(directSessionRef.current),
+          );
+          session.sendRealtimeInput({ text: greetingPrompt });
+          return;
+        }
+      }
+    } catch {
+      if (directStarted) {
+        setErrorMsg('Unable to connect Live Call right now. Please try again.');
+        teardownCall('setup');
+        return;
+      }
+      // Fall back to server WebSocket bridge if direct ephemeral token is unavailable
+    }
+
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const params = new URLSearchParams({
       lang: selectedLang,
@@ -316,46 +465,13 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
 
         if (msg.ready) {
           setStatus('live');
-
-          // Attach 16kHz PCM mic streaming once Live session is ready
-          if (stream) {
-            const inputCtx = new AudioCtx({ sampleRate: 16000 });
-            inputCtxRef.current = inputCtx;
-            const source = inputCtx.createMediaStreamSource(stream);
-            const processor = inputCtx.createScriptProcessor(4096, 1, 1);
-            processorRef.current = processor;
-
-            processor.onaudioprocess = (audioEvent) => {
-              if (mutedRef.current || wsRef.current?.readyState !== WebSocket.OPEN) {
-                setMicLevel(0);
-                return;
-              }
-              const rawChannel = audioEvent.inputBuffer.getChannelData(0);
-
-              // Subtle visual energy indicator
-              let sum = 0;
-              for (let i = 0; i < rawChannel.length; i += 8) {
-                sum += rawChannel[i] * rawChannel[i];
-              }
-              const rms = Math.sqrt(sum / Math.max(1, rawChannel.length / 8));
-              setMicLevel(Math.min(1, rms * 6));
-
-              const pcm16kFloat = downsampleFloat32(rawChannel, inputCtx.sampleRate, 16000);
-              const pcmBytes = encodeFloat32ToPcm16(pcm16kFloat);
-              wsRef.current.send(JSON.stringify({ audio: bytesToBase64(pcmBytes) }));
-            };
-
-            source.connect(processor);
-            processor.connect(inputCtx.destination);
-          }
-
-          // Prompt a warm spoken greeting in the selected language
-          const langMeta = LIVE_CALL_LANGUAGES.find((l) => l.id === selectedLang);
-          ws.send(
-            JSON.stringify({
-              text: `Greet the caller warmly in ${langMeta?.label ?? 'English'} in one brief sentence (like "${langMeta?.greetingHint ?? 'Namaste'}") and invite them to share what is on their mind.`,
-            }),
+          attachMicStreaming(
+            (b64) => {
+              wsRef.current?.send(JSON.stringify({ audio: b64 }));
+            },
+            () => wsRef.current?.readyState === WebSocket.OPEN,
           );
+          ws.send(JSON.stringify({ text: greetingPrompt }));
           return;
         }
 
@@ -397,7 +513,16 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
 
   const handleMidCallLanguageChange = (nextLang: LiveCallLanguage) => {
     setSelectedLang(nextLang);
-    if (status === 'live' && wsRef.current?.readyState === WebSocket.OPEN) {
+    if (status !== 'live') return;
+    if (directSessionRef.current) {
+      const nextInstruction = buildLiveKrishnaSystemInstruction({
+        language: nextLang,
+        verseContext: contextVerse ?? undefined,
+      });
+      directSessionRef.current.sendContextUpdate({ systemInstruction: nextInstruction });
+      return;
+    }
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ updateLanguage: nextLang }));
     }
   };
@@ -405,7 +530,22 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
   const handleSendTextInCall = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = textDraft.trim();
-    if (!trimmed || wsRef.current?.readyState !== WebSocket.OPEN) return;
+    if (!trimmed) return;
+    if (directSessionRef.current) {
+      appendTranscript('user', trimmed);
+      const scopeCheck = checkAskKrishnaTopicScope(
+        trimmed,
+        selectedLang === 'hi' ? 'hi' : 'en',
+      );
+      directSessionRef.current.sendRealtimeInput({
+        text: scopeCheck.allowed
+          ? trimmed
+          : 'The caller asked an off-topic technical or general-assistant question (such as writing code or homework). Politely decline in 1–2 calm sentences in the active call language, explain that you only offer Bhagavad Gita wisdom and personal reflection, and invite a life or Gita question instead.',
+      });
+      setTextDraft('');
+      return;
+    }
+    if (wsRef.current?.readyState !== WebSocket.OPEN) return;
     appendTranscript('user', trimmed);
     wsRef.current.send(JSON.stringify({ text: trimmed }));
     setTextDraft('');

@@ -7,8 +7,9 @@ import { fileURLToPath } from 'url';
 import { gzipSync } from 'zlib';
 import { z } from 'zod';
 import { WebSocketServer, WebSocket } from 'ws';
-import { Modality, type LiveServerMessage } from '@google/genai';
+import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
 import { optionalAuth, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import { ensureDbReady } from './src/db/index.ts';
 import {
   checkAndIncrementAiUsageDb,
   createJournalDb,
@@ -133,7 +134,119 @@ const SUBSCRIPTION_PLANS = [
 // --- PUBLIC SCRIPTURE ROUTES ---
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'GitaScroll' });
+  res.json({
+    status: 'ok',
+    service: 'GitaScroll',
+    backend: process.env['AMPLIFY_BACKEND_BRANCH_ARN']
+      ? 'amplify-gen3'
+      : process.env['SQL_HOST']
+        ? 'postgres'
+        : 'offline-fallback',
+    geminiConfigured: Boolean(process.env['GEMINI_API_KEY']),
+  });
+});
+
+// Lazily connect to Amplify Gen 3 Managed Postgres (@aws-amplifygen3/db-js) before DB-backed API routes.
+app.use('/api', async (req, res, next) => {
+  if (
+    req.path === '/health' ||
+    req.path === '/subscriptions/plans' ||
+    req.path === '/live-krishna/token'
+  ) {
+    return next();
+  }
+  try {
+    await ensureDbReady();
+    next();
+  } catch (error) {
+    console.error('Database initialization error:', error);
+    res.status(503).json({ error: 'Database temporarily unavailable. Please try again.' });
+  }
+});
+
+// Ephemeral token endpoint so browsers can connect directly to Gemini Live API on Amplify Hosting
+// (where server-side WebSocket upgrades are not supported) without exposing GEMINI_API_KEY.
+app.post('/api/live-krishna/token', optionalAuth, async (req: AuthRequest, res) => {
+  const clientKey = `live-token:${req.user?.uid ?? req.ip ?? 'guest'}`;
+  if (!checkRateLimit(clientKey, 6)) {
+    res.status(429).json({ error: 'Please wait a moment before starting another live call.' });
+    return;
+  }
+
+  const apiKey = process.env['GEMINI_API_KEY'];
+  if (!apiKey) {
+    res.status(503).json({ error: 'Voice calling is not configured on the server.' });
+    return;
+  }
+
+  try {
+    const lang = normalizeLiveCallLanguage(
+      typeof req.body?.lang === 'string' ? req.body.lang : undefined,
+    );
+    const voice = normalizeLiveCallVoice(
+      typeof req.body?.voice === 'string' ? req.body.voice : undefined,
+    );
+    const verseRef = typeof req.body?.verse === 'string' ? req.body.verse.trim() : undefined;
+    let verseContext:
+      | Pick<Awaited<ReturnType<typeof getAllVerses>>[number], 'chapterNumber' | 'verseNumber' | 'sanskrit' | 'translations'>
+      | undefined;
+    if (verseRef && /^\d+:\d+$/.test(verseRef)) {
+      const [chStr, vStr] = verseRef.split(':');
+      const ch = Number.parseInt(chStr, 10);
+      const vn = Number.parseInt(vStr, 10);
+      try {
+        await ensureDbReady();
+        const allVerses = await getCachedCorpusVerses();
+        verseContext = allVerses.find((v) => v.chapterNumber === ch && v.verseNumber === vn);
+      } catch {
+        // Proceed without DB verse context if DB is still waking up
+      }
+    }
+
+    const systemInstruction = buildLiveKrishnaSystemInstruction({
+      language: lang,
+      verseContext,
+    });
+
+    const tokenClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { apiVersion: 'v1alpha' },
+    });
+    const now = Date.now();
+    const authToken = await tokenClient.authTokens.create({
+      config: {
+        uses: 1,
+        newSessionExpireTime: new Date(now + 2 * 60_000).toISOString(),
+        expireTime: new Date(now + 15 * 60_000).toISOString(),
+        liveConnectConstraints: {
+          model: 'models/gemini-4-live',
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voice },
+              },
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [{ text: systemInstruction }],
+            },
+          },
+        },
+      },
+    });
+
+    res.json({
+      token: authToken.name,
+      model: 'gemini-4-live',
+      voice,
+      lang,
+    });
+  } catch (error) {
+    console.error('Live Krishna ephemeral token error:', error);
+    res.status(500).json({ error: 'Could not start a direct live call session right now.' });
+  }
 });
 
 let bootstrapCache: {
@@ -1086,16 +1199,27 @@ function attachLiveKrishnaWebSocket(server: http.Server) {
 
 async function startServer() {
   const port = Number(process.env['PORT'] || 3000);
-  const isProd = process.env['NODE_ENV'] === 'production';
+  const host = process.env['HOST'] || '0.0.0.0';
+  const isAmplifyRuntime = Boolean(
+    process.env['AMPLIFY_APP_NAME'] || process.env['AMPLIFY_DEPLOYMENT_ID'],
+  );
+  const isProd = process.env['NODE_ENV'] === 'production' || isAmplifyRuntime;
 
   if (!isProd) {
+    if (process.env['ENABLE_HMR'] !== 'true') {
+      process.env['DISABLE_HMR'] = 'true';
+    }
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, allowedHosts: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env['ENABLE_HMR'] === 'true',
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
+  } else if (!isAmplifyRuntime) {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
@@ -1104,10 +1228,12 @@ async function startServer() {
   }
 
   const server = http.createServer(app);
-  attachLiveKrishnaWebSocket(server);
+  if (!isAmplifyRuntime) {
+    attachLiveKrishnaWebSocket(server);
+  }
 
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`GitaScroll server running on http://0.0.0.0:${port}`);
+  server.listen(port, host, () => {
+    console.log(`GitaScroll server running on http://${host}:${port}`);
   });
 }
 

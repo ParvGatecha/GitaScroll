@@ -1,0 +1,20 @@
+{
+  "name": "gitascroll",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install --include=dev --legacy-peer-deps --no-audit --no-fund",
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "gitascroll",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
+  }
+}

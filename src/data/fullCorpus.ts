@@ -3,7 +3,7 @@
 // https://bhagwadgita.info/ (Sanskrit, Hindi, English, Swami Ramsukhdas, Swami Sivananda)
 // with GitaScroll's curated chapter artwork and practical life applications.
 
-import fs from 'fs';
+import rawCorpusData from './bhagwadgitaCorpus.json' with { type: 'json' };
 import {
   SEED_CHAPTERS,
   SEED_VERSES,
@@ -53,8 +53,7 @@ function buildPracticalHindi(v: RawCorpusVerse): string {
 export function getAllFullCorpusVerses(): SeedVerse[] {
   if (cachedFullCorpus) return cachedFullCorpus;
 
-  const rawJson = fs.readFileSync(new URL('./bhagwadgitaCorpus.json', import.meta.url), 'utf8');
-  const rawVerses: RawCorpusVerse[] = JSON.parse(rawJson);
+  const rawVerses = rawCorpusData as RawCorpusVerse[];
 
   const chapterArtworkByNum = new Map<number, ArtworkKey>(
     SEED_CHAPTERS.map((ch) => [ch.chapterNumber, ch.themeArtwork]),

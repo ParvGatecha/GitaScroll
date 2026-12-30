@@ -1,6 +1,1 @@
-{
-  "name": "GitaScroll",
-  "description": "Ancient Wisdom. Modern Life — An immersive Bhagavad Gita scrolling feed, 18-chapter multilingual reader, Daily Wisdom, and Ask Krishna AI companion.",
-  "requestFramePermissions": ["microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"GitaScroll","description":"Ancient Wisdom. Modern Life — An immersive Bhagavad Gita scrolling feed, 18-chapter multilingual reader, Daily Wisdom, and Ask Krishna AI companion.","requestFramePermissions":["microphone"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

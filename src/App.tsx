@@ -202,14 +202,23 @@ export default function App() {
     window.localStorage.setItem(FEED_STATE_KEY, JSON.stringify(nextState));
   }, [feedState, activeTab, readerChapter]);
 
-  // Load canonical scripture bootstrap data from Cloud SQL
+  // Load canonical scripture bootstrap data from server, falling back seamlessly to the
+  // bundled 701-verse corpus for offline/standalone mobile APK installs.
   const loadBootstrap = useCallback(async () => {
     setBootLoading(true);
     setBootError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
-      const res = await fetch('/api/bootstrap');
-      if (!res.ok) throw new Error('Unable to load scripture library.');
+      const res = await fetch('/api/bootstrap', { signal: controller.signal });
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Bootstrap API unavailable.');
+      }
       const data = await res.json();
+      if (!Array.isArray(data.verses) || data.verses.length === 0) {
+        throw new Error('Empty scripture payload.');
+      }
       setChapters(data.chapters ?? []);
       setVerses(data.verses ?? []);
       setTopics(data.topics ?? []);
@@ -217,8 +226,19 @@ export default function App() {
       setDaily(data.daily ?? null);
       setPlans(data.plans ?? []);
     } catch {
-      setBootError('Unable to reach the GitaScroll scripture server. Please retry.');
+      try {
+        const { loadLocalBootstrapData } = await import('./data/localBootstrap.ts');
+        const fallback = await loadLocalBootstrapData();
+        setChapters(fallback.chapters);
+        setVerses(fallback.verses);
+        setTopics(fallback.topics);
+        setJourneys(fallback.journeys);
+        setDaily(fallback.daily);
+      } catch {
+        setBootError('Unable to reach the GitaScroll scripture server. Please retry.');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setBootLoading(false);
     }
   }, []);

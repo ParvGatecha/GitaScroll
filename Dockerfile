@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for GitaScroll (Express + WebSockets + Vite PWA)
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST
 
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM node:24-slim AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
