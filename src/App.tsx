@@ -292,7 +292,12 @@ export default function App() {
           }));
         }
 
-        setIsPremium(data.subscription?.tier === 'premium' && data.subscription?.status === 'active');
+        setIsPremium(
+          data.subscription?.tier === 'premium' &&
+            data.subscription?.status === 'active' &&
+            (!data.subscription?.expiresAt ||
+              new Date(data.subscription.expiresAt) > new Date()),
+        );
         setAiUsedToday(data.aiQuestionsUsedToday ?? 0);
 
         setLibrary((prev) => ({
@@ -879,6 +884,7 @@ export default function App() {
           isSignedIn={Boolean(user)}
           isPremium={isPremium}
           onSignIn={() => void handleSignIn()}
+          onSubscriptionVerified={(active) => setIsPremium(active)}
           onClose={() => setShowPaywall(false)}
         />
       )}

@@ -20,6 +20,7 @@ interface PremiumPaywallModalProps {
   isSignedIn: boolean;
   isPremium: boolean;
   onSignIn: () => void;
+  onSubscriptionVerified?: (active: boolean) => void;
   onClose: () => void;
 }
 
@@ -28,6 +29,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
   isSignedIn,
   isPremium,
   onSignIn,
+  onSubscriptionVerified,
   onClose,
 }) => {
   const [selectedPlanId, setSelectedPlanId] = useState<string>('annual');
@@ -50,12 +52,15 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         body: JSON.stringify({ planId: selectedPlanId }),
       });
       const data = await res.json();
+      if (typeof data.active === 'boolean') {
+        onSubscriptionVerified?.(data.active);
+      }
       if (data.active) {
         setStatusMessage('Your GitaScroll Premium entitlement is active.');
       } else {
         setStatusMessage(
           data.error ||
-            'Native Android/iOS billing is validated server-side through RevenueCat once store products are connected.',
+            'No active Premium entitlement was found for this account yet. Complete a purchase in the mobile app or connect store products in RevenueCat.',
         );
       }
     } catch {

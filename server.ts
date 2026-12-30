@@ -1,6 +1,7 @@
 // server.ts
 import 'dotenv/config';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -29,6 +30,7 @@ import {
   toggleJourneyDayDb,
   toggleLikeDb,
   updateProfilePreferencesDb,
+  upsertSubscriptionByFirebaseUidDb,
 } from './src/db/repository.ts';
 import {
   GeminiQuotaError,
@@ -567,6 +569,40 @@ app.delete('/api/profile', requireAuth, async (req: AuthRequest, res) => {
 
 // --- SUBSCRIPTION SERVER-SIDE ENTITLEMENT VALIDATION (REVENUECAT) ---
 
+const REVENUECAT_ENTITLEMENT_ID = (process.env['REVENUECAT_ENTITLEMENT_ID'] || 'premium').trim();
+
+async function fetchRevenueCatEntitlement(firebaseUid: string, apiKey: string) {
+  const uid = encodeURIComponent(firebaseUid);
+  const rcRes = await fetch(`https://api.revenuecat.com/v1/subscribers/${uid}`, {
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!rcRes.ok) {
+    return { ok: false as const, status: rcRes.status };
+  }
+  const payload = (await rcRes.json()) as {
+    subscriber?: { entitlements?: Record<string, { expires_date?: string | null }> };
+  };
+  const ent = payload.subscriber?.entitlements?.[REVENUECAT_ENTITLEMENT_ID];
+  const expiresAt = ent?.expires_date ?? null;
+  const active = Boolean(ent && (!expiresAt || new Date(expiresAt) > new Date()));
+  return { ok: true as const, active, entitlementId: REVENUECAT_ENTITLEMENT_ID, expiresAt };
+}
+
+function timingSafeBearerMatch(headerValue: string | undefined, expectedSecret: string): boolean {
+  if (!headerValue) return false;
+  const provided = headerValue.startsWith('Bearer ')
+    ? headerValue.slice('Bearer '.length).trim()
+    : headerValue.trim();
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expectedSecret, 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 app.post('/api/subscriptions/verify', requireAuth, async (req: AuthRequest, res) => {
   const revenueCatKey = process.env['REVENUECAT_SECRET_KEY'];
   if (!revenueCatKey) {
@@ -574,32 +610,90 @@ app.post('/api/subscriptions/verify', requireAuth, async (req: AuthRequest, res)
       configured: false,
       active: false,
       error:
-        'Native store billing via RevenueCat is not connected in this preview environment yet. Configure REVENUECAT_SECRET_KEY and native Google Play / Apple App Store products to enable live purchases.',
+        'Native store billing via RevenueCat is not connected yet. Configure REVENUECAT_SECRET_KEY and store products to enable live purchases.',
     });
     return;
   }
 
   try {
-    const uid = encodeURIComponent(req.user!.uid);
-    const rcRes = await fetch(`https://api.revenuecat.com/v1/subscribers/${uid}`, {
-      headers: {
-        Authorization: `Bearer ${revenueCatKey}`,
-        Accept: 'application/json',
-      },
-    });
-    if (!rcRes.ok) {
-      res.status(502).json({ configured: true, active: false, error: 'Unable to verify RevenueCat entitlement.' });
+    const result = await fetchRevenueCatEntitlement(req.user!.uid, revenueCatKey);
+    if (!result.ok) {
+      res.status(502).json({
+        configured: true,
+        active: false,
+        error: 'Unable to verify RevenueCat entitlement.',
+      });
       return;
     }
-    const payload = (await rcRes.json()) as {
-      subscriber?: { entitlements?: Record<string, { expires_date?: string | null }> };
-    };
-    const ent = payload.subscriber?.entitlements?.['premium'];
-    const active = Boolean(ent && (!ent.expires_date || new Date(ent.expires_date) > new Date()));
-    res.json({ configured: true, active, expiresAt: ent?.expires_date ?? null });
+
+    // Ensure profile exists, then persist the verified entitlement in Postgres
+    await getOrCreateProfile(
+      req.user!.uid,
+      req.user!.email ?? `${req.user!.uid}@gitascroll.local`,
+      req.user!.name,
+    );
+    await upsertSubscriptionByFirebaseUidDb(req.user!.uid, {
+      active: result.active,
+      entitlementId: result.entitlementId,
+      expiresAt: result.expiresAt,
+    });
+
+    res.json({
+      configured: true,
+      active: result.active,
+      entitlementId: result.entitlementId,
+      expiresAt: result.expiresAt,
+    });
   } catch (error) {
     console.error('RevenueCat entitlement check failed:', error);
     res.status(500).json({ configured: true, active: false, error: 'Subscription check failed.' });
+  }
+});
+
+// RevenueCat webhook: configure URL https://gitascroll.amplify.app/api/webhooks/revenuecat
+// and Authorization header "Bearer <REVENUECAT_WEBHOOK_AUTH>" in the RevenueCat Dashboard.
+app.post('/api/webhooks/revenuecat', async (req, res) => {
+  const webhookAuth = process.env['REVENUECAT_WEBHOOK_AUTH'];
+  const revenueCatKey = process.env['REVENUECAT_SECRET_KEY'];
+  if (!webhookAuth || !revenueCatKey) {
+    res.status(503).json({ error: 'RevenueCat webhook is not configured.' });
+    return;
+  }
+  if (!timingSafeBearerMatch(req.headers.authorization, webhookAuth)) {
+    res.status(401).json({ error: 'Unauthorized webhook request.' });
+    return;
+  }
+
+  const event = req.body?.event as
+    | { app_user_id?: string; original_app_user_id?: string; type?: string }
+    | undefined;
+  const appUserId = event?.app_user_id || event?.original_app_user_id;
+  if (!appUserId || typeof appUserId !== 'string' || appUserId.startsWith('$RCAnonymousID:')) {
+    res.status(200).json({ ignored: true });
+    return;
+  }
+
+  try {
+    // Re-fetch authoritative state from RevenueCat REST API rather than trusting raw event payload
+    const result = await fetchRevenueCatEntitlement(appUserId, revenueCatKey);
+    if (!result.ok) {
+      res.status(502).json({ error: 'Failed to sync subscriber from RevenueCat.' });
+      return;
+    }
+    const sync = await upsertSubscriptionByFirebaseUidDb(appUserId, {
+      active: result.active,
+      entitlementId: result.entitlementId,
+      expiresAt: result.expiresAt,
+    });
+    res.status(200).json({
+      ok: true,
+      updated: sync.updated,
+      active: result.active,
+      entitlementId: result.entitlementId,
+    });
+  } catch (error) {
+    console.error('RevenueCat webhook error:', error);
+    res.status(500).json({ error: 'Webhook processing failed.' });
   }
 });
 

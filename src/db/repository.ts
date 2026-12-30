@@ -884,7 +884,8 @@ export async function checkAndIncrementAiUsageDb(userId: string) {
   try {
     const today = formatIsoDate();
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
-    const isPremium = sub?.tier === 'premium' && sub?.status === 'active';
+    const notExpired = !sub?.expiresAt || sub.expiresAt > new Date();
+    const isPremium = sub?.tier === 'premium' && sub?.status === 'active' && notExpired;
     const dailyLimit = isPremium ? 50 : 3;
 
     const [current] = await db
@@ -909,6 +910,57 @@ export async function checkAndIncrementAiUsageDb(userId: string) {
   } catch (error) {
     console.error('Usage limit check failed:', error);
     throw new Error('Failed to check AI usage allowance.', { cause: error });
+  }
+}
+
+export async function upsertSubscriptionByFirebaseUidDb(
+  firebaseUid: string,
+  params: {
+    active: boolean;
+    entitlementId: string;
+    expiresAt: string | null;
+  },
+) {
+  try {
+    const [profile] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.firebaseUid, firebaseUid));
+    if (!profile) {
+      return { updated: false as const };
+    }
+
+    const expiresAtDate = params.expiresAt ? new Date(params.expiresAt) : null;
+    const validExpiresAt =
+      expiresAtDate && Number.isFinite(expiresAtDate.getTime()) ? expiresAtDate : null;
+
+    await db
+      .insert(subscriptions)
+      .values({
+        userId: profile.id,
+        tier: params.active ? 'premium' : 'free',
+        provider: 'revenuecat',
+        entitlementId: params.entitlementId,
+        status: params.active ? 'active' : 'inactive',
+        expiresAt: validExpiresAt,
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: subscriptions.userId,
+        set: {
+          tier: params.active ? 'premium' : 'free',
+          provider: 'revenuecat',
+          entitlementId: params.entitlementId,
+          status: params.active ? 'active' : 'inactive',
+          expiresAt: validExpiresAt,
+          updatedAt: new Date(),
+        },
+      });
+
+    return { updated: true as const };
+  } catch (error) {
+    console.error('Upsert RevenueCat subscription failed:', error);
+    throw new Error('Failed to save subscription state.', { cause: error });
   }
 }
 
