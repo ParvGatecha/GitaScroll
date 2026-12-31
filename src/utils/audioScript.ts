@@ -236,7 +236,7 @@ export function getSpeechStyleForSegment(
 ): string {
   const baseStyle =
     segment.delivery === 'chant'
-      ? 'Traditional Indian Bhagavad Gita reciter melodically chanting a Sanskrit shloka line in authentic, steady rhythmic Anushtup shloka melody with gentle musical pitch rise and fall, crisp Sanskrit pronunciation, and a continuous forward tempo—never slow, dragged out, or stretched.'
+      ? 'Traditional Indian Bhagavad Gita pathak reciting a Sanskrit shloka line aloud in authentic, steady Anushtup chhanda cadence with natural devotional pitch rise and fall, crisp Sanskrit pronunciation, and a continuous forward tempo—never slow, dragged out, or stretched.'
       : segment.language === 'hi'
         ? 'Warm, calm, natural conversational Indian Hindi narrator speaking plain prose clearly at a steady, natural everyday pace without dragging words or leaving long pauses. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.'
         : 'Warm, calm, natural human narrator speaking clear, conversational English prose at a steady, natural everyday pace without dragging words or leaving long pauses. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.';
@@ -257,9 +257,9 @@ export function getSpeechStyleForLanguage(
     case 'en':
       return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' }, voiceName);
     case 'sa-hi':
-      return 'Warm Indian devotional narrator who melodically sings the Sanskrit shloka first at a steady flowing tempo, pauses briefly, and then speaks the Hindi explanation at a natural conversational pace without singing or stretching words.';
+      return 'Warm Indian devotional narrator who recites the Sanskrit shloka first in steady Anushtup rhythm, pauses briefly, and then speaks the Hindi explanation at a natural conversational pace without stretching words.';
     case 'sa-en':
-      return 'Warm Indian spiritual narrator who melodically sings the Sanskrit shloka first at a steady flowing tempo, pauses briefly, and then speaks the English explanation at a natural conversational pace without singing or stretching words.';
+      return 'Warm Indian spiritual narrator who recites the Sanskrit shloka first in steady Anushtup rhythm, pauses briefly, and then speaks the English explanation at a natural conversational pace without stretching words.';
     default:
       return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' }, voiceName);
   }
@@ -272,28 +272,91 @@ export function buildLiveRecitationSystemInstructionForSegment(
   const style = getSpeechStyleForSegment(segment, voiceName);
   if (segment.delivery === 'chant') {
     return [
-      'You are a traditional Indian Bhagavad Gita reciter chanting sacred Sanskrit shlokas in authentic, rhythmic Anushtup shloka melody.',
+      'You are an experienced Sanskrit scholar and Bhagavad Gita pathak (reciter) performing traditional shloka patha aloud in authentic Anushtup chhanda rhythm and pitch cadence.',
       `Vocal direction: ${style}`,
-      'STRICT CHANTING RULES:',
-      '- Melodically sing and chant the exact given Sanskrit shloka line in traditional devotional Bhagavad Gita tune with clear musical pitch rise and fall, authentic Sanskrit pronunciation, and a steady, flowing tempo.',
-      '- Do NOT read it flatly like plain prose; genuinely chant/sing it with devotional musicality.',
-      '- Maintain natural forward rhythm: NEVER stretch or draw out vowels excessively, NEVER chant in slow motion, and NEVER leave long silences between words.',
-      '- Chant EVERY SINGLE WORD completely from the first syllable to the very last syllable. NEVER stop early or skip words.',
-      '- Chant ONLY the exact Sanskrit line provided verbatim. NEVER add greetings, intros, translations, explanations, or extra words.',
+      'STRICT RECITATION RULES:',
+      '- Recite the exact given Devanagari Sanskrit shloka line aloud clearly and devotionally in classical Anushtup meter with natural rhythmic rise and fall and authentic Sanskrit pronunciation.',
+      '- Maintain natural forward rhythm: NEVER stretch or draw out vowels excessively, NEVER recite in slow motion, and NEVER leave long silences between words.',
+      '- Recite EVERY SINGLE WORD completely from the first syllable to the very last syllable. NEVER stop early or skip words.',
+      '- Recite ONLY the exact Sanskrit line provided verbatim. NEVER output English, NEVER apologize, NEVER say you cannot generate audio, and NEVER add greetings, intros, translations, or explanations.',
     ].join('\n');
   }
 
   const langLabel = segment.language === 'hi' ? 'Hindi' : 'English';
   return [
-    `You are a calm, warm spiritual teacher explaining Bhagavad Gita wisdom in natural everyday ${langLabel}.`,
+    `You are a calm, warm spiritual teacher reading Bhagavad Gita wisdom aloud in natural everyday ${langLabel}.`,
     `Vocal direction: ${style}`,
     'STRICT SPEAKING RULES:',
     '- Speak ONLY the exact explanation text provided verbatim from start to finish.',
     '- Use a completely natural, grounded, conversational speaking voice—like a thoughtful human teacher talking clearly at an everyday pace.',
     '- Keep steady forward momentum: NEVER drag out syllables, speak sluggishly, or insert long dramatic pauses between words or sentences.',
     '- STRICTLY DO NOT sing, DO NOT chant, DO NOT intone musically, and DO NOT use a sing-song rhythm.',
-    '- NEVER add greetings, introductions, extra commentary, or closing remarks.',
+    '- NEVER apologize, NEVER say you cannot generate audio, and NEVER add greetings, introductions, extra commentary, or closing remarks.',
   ].join('\n');
+}
+
+const ENGLISH_REFUSAL_PATTERNS: RegExp[] = [
+  /\b(?:i\s+)?(?:cannot|can't|can\s+not|am\s+unable\s+to|unable\s+to|not\s+able\s+to)\s+(?:generate|produce|create|provide|sing|chant|recite|play|output|fulfill|do\s+that|read\s+that|perform)\b/i,
+  /\b(?:cannot|can't|unable\s+to)\b.{0,30}\b(?:audio|voice|sound|singing|chanting|recitation|sanskrit|verse|shloka)\b/i,
+  /\b(?:audio|voice|recitation)\s+(?:at\s+this\s+time|right\s+now|is\s+unavailable|is\s+not\s+available)\b/i,
+  /\b(?:i'm|i\s+am)\s+sorry\b/i,
+  /\bmy\s+apologies\b/i,
+  /\bas\s+an\s+ai\b/i,
+  /\bi\s+don'?t\s+have\s+the\s+ability\b/i,
+  /\bi\s+cannot\s+help\s+with\s+that\b/i,
+];
+
+const SANSKRIT_META_PREFIX_PATTERNS: RegExp[] = [
+  /^\s*(?:sure|certainly|of\s+course|here\s+is|okay|alright|sorry)\b.{0,40}\b(?:verse|shloka|sanskrit|recitation|audio|reading)\b/i,
+  /^\s*(?:i\s+will|i'll|let\s+me)\s+(?:now\s+)?(?:recite|chant|read)\b/i,
+];
+
+const HINDI_REFUSAL_PATTERNS: RegExp[] = [
+  /(?:मैं|हम)\s*(?:यह\s*)?(?:ऑडियो|आवाज़|आवाज|श्लोक)\s*(?:उत्पन्न|तैयार|बना|नहीं\s*गा|नहीं\s*कर)/,
+  /क्षमा\s*करें.*(?:ऑडियो|नहीं|असमर्थ)/,
+  /असमर्थ\s*हूँ/,
+];
+
+/**
+ * Detects when a Live audio model verbally refuses or emits a meta-apology
+ * (e.g. "I cannot generate the audio at this time") instead of reciting the requested scripture.
+ */
+export function detectRecitationRefusal(
+  transcript: string,
+  delivery: RecitationDelivery,
+  _language: 'sa' | 'hi' | 'en',
+  sourceText = '',
+): boolean {
+  const clean = transcript.replace(/\s+/g, ' ').trim();
+  if (!clean) return false;
+
+  const cleanSource = sourceText.replace(/\s+/g, ' ').trim().toLowerCase();
+
+  for (const pattern of [...ENGLISH_REFUSAL_PATTERNS, ...HINDI_REFUSAL_PATTERNS]) {
+    const match = clean.match(pattern);
+    if (match && (!cleanSource || !cleanSource.includes(match[0].toLowerCase()))) {
+      return true;
+    }
+  }
+
+  if (delivery === 'chant') {
+    for (const pattern of SANSKRIT_META_PREFIX_PATTERNS) {
+      if (pattern.test(clean)) return true;
+    }
+    // Catch unexpected plain-English refusal sentences during a Sanskrit recitation
+    // while allowing Devanagari and Romanized Sanskrit (IAST) transcriptions.
+    const hasDevanagari = /[\u0900-\u097F]/.test(clean);
+    if (!hasDevanagari) {
+      const englishStopWords =
+        clean.match(/\b(?:the|this|that|cannot|unable|sorry|audio|time|right|now|please|try|again|here|your|request|help|with|english|sanskrit)\b/gi) ??
+        [];
+      if (englishStopWords.length >= 2) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 export function buildLiveRecitationSystemInstruction(

@@ -19,6 +19,7 @@ import {
 } from '../utils/ragRetrieval.ts';
 import {
   buildLiveRecitationSystemInstructionForSegment,
+  detectRecitationRefusal,
   getSpeechStyleForSegment,
   parseRecitationSegments,
   type RecitationSegment,
@@ -66,6 +67,16 @@ let sharedLiveAi: GoogleGenAI | null = null;
 
 const ttsPcmCache = new Map<string, Buffer>();
 const modelQuotaCooldownUntil = new Map<string, number>();
+
+export class RecitationRefusalError extends Error {
+  transcript: string;
+
+  constructor(message: string, transcript = '') {
+    super(message);
+    this.name = 'RecitationRefusalError';
+    this.transcript = transcript;
+  }
+}
 
 export class GeminiQuotaError extends Error {
   status = 429;
@@ -365,8 +376,8 @@ function makeTtsCacheKey(params: {
   cacheKey?: string;
 }): string {
   return params.cacheKey
-    ? `v4:${params.cacheKey}:${params.audioLanguage}:${params.voiceName}`
-    : `v4:${params.audioLanguage}:${params.voiceName}:${params.text.trim()}`;
+    ? `v5:${params.cacheKey}:${params.audioLanguage}:${params.voiceName}`
+    : `v5:${params.audioLanguage}:${params.voiceName}:${params.text.trim()}`;
 }
 
 function getDiskCachePath(key: string): string {
@@ -437,14 +448,32 @@ async function* streamSegmentViaLiveApi(params: {
   segment: RecitationSegment;
   voiceName: AudioVoiceName;
   signal?: AbortSignal;
+  minimalPrompt?: boolean;
 }): AsyncGenerator<Buffer, boolean, void> {
   const liveAi = getLiveClient();
   const queue: Buffer[] = [];
+  const preRollChunks: Buffer[] = [];
+  let preRollBytes = 0;
+  let preRollReleased = false;
+  let transcript = '';
+  let refusalDetected = false;
   let notify: (() => void) | null = null;
   let done = false;
   let completedCleanly = false;
   let streamError: unknown = null;
   let gotFirstChunk = false;
+  // Hold back the opening ~2s (or until outputTranscription confirms clean recitation)
+  // so any English refusal from gemini-4-live is dropped silently before a single byte plays.
+  const PRE_ROLL_MAX_BYTES = 96_000;
+  const PRE_ROLL_MIN_TRANSCRIPT_CHARS = 18;
+
+  const flushPreRoll = () => {
+    if (preRollReleased) return;
+    preRollReleased = true;
+    while (preRollChunks.length > 0) {
+      queue.push(preRollChunks.shift()!);
+    }
+  };
 
   const wake = () => {
     if (notify) {
@@ -502,6 +531,7 @@ async function* streamSegmentViaLiveApi(params: {
       model: LIVE_RECITATION_MODEL,
       config: {
         responseModalities: [Modality.AUDIO],
+        outputAudioTranscription: {},
         speechConfig: {
           voiceConfig: {
             prebuiltVoiceConfig: {
@@ -512,32 +542,77 @@ async function* streamSegmentViaLiveApi(params: {
         systemInstruction: {
           parts: [
             {
-              text: buildLiveRecitationSystemInstructionForSegment(
-                params.segment,
-                params.voiceName,
-              ),
+              text: params.minimalPrompt
+                ? `Read the following ${params.segment.language === 'en' ? 'English' : params.segment.language === 'hi' ? 'Hindi' : 'Sanskrit Devanagari'} text aloud verbatim. Output only the spoken/recited text with no apology, no commentary, and no English refusal.`
+                : buildLiveRecitationSystemInstructionForSegment(
+                    params.segment,
+                    params.voiceName,
+                  ),
             },
           ],
         },
       },
       callbacks: {
         onmessage: (message: LiveServerMessage) => {
+          const outText = message.serverContent?.outputTranscription?.text;
+          if (outText) {
+            transcript += outText;
+            if (
+              detectRecitationRefusal(
+                transcript,
+                params.segment.delivery,
+                params.segment.language,
+                params.segment.text,
+              )
+            ) {
+              refusalDetected = true;
+              streamError = new RecitationRefusalError(
+                `Gemini Live refused ${params.segment.delivery}:${params.segment.language} recitation.`,
+                transcript.trim(),
+              );
+              done = true;
+              try {
+                session?.close();
+              } catch {
+                // ignore
+              }
+              wake();
+              return;
+            }
+            if (!preRollReleased && transcript.trim().length >= PRE_ROLL_MIN_TRANSCRIPT_CHARS) {
+              flushPreRoll();
+              wake();
+            }
+          }
+
           const parts = message.serverContent?.modelTurn?.parts ?? [];
           for (const part of parts) {
-            if (part.inlineData?.data) {
+            if (part.inlineData?.data && !refusalDetected) {
               const pcmChunk = Buffer.from(part.inlineData.data, 'base64');
               if (pcmChunk.length > 0) {
                 if (!gotFirstChunk) {
                   gotFirstChunk = true;
                   clearTimeout(firstChunkTimer);
                 }
-                queue.push(pcmChunk);
-                wake();
+                if (preRollReleased) {
+                  queue.push(pcmChunk);
+                  wake();
+                } else {
+                  preRollChunks.push(pcmChunk);
+                  preRollBytes += pcmChunk.length;
+                  if (preRollBytes >= PRE_ROLL_MAX_BYTES) {
+                    flushPreRoll();
+                    wake();
+                  }
+                }
               }
             }
           }
           if (message.serverContent?.turnComplete) {
-            completedCleanly = true;
+            if (!refusalDetected) {
+              flushPreRoll();
+              completedCleanly = true;
+            }
             done = true;
             wake();
           }
@@ -566,10 +641,11 @@ async function* streamSegmentViaLiveApi(params: {
       return false;
     }
 
-    const promptText =
-      params.segment.delivery === 'chant'
-        ? `Melodically chant this Sanskrit shloka line completely at a steady, flowing tempo without stretching syllables or pausing between words:\n${params.segment.text}`
-        : `Speak this explanation verbatim at a clear, natural everyday conversational pace without stretching words or leaving long pauses (do not sing or chant):\n${params.segment.text}`;
+    const promptText = params.minimalPrompt
+      ? `Read this exact text aloud verbatim:\n${params.segment.text}`
+      : params.segment.delivery === 'chant'
+        ? `Recite this exact Sanskrit shloka line aloud in traditional Anushtup rhythm. Output only the Sanskrit recitation from start to finish with no English, no intro, and no apology:\n${params.segment.text}`
+        : `Read this exact explanation aloud verbatim at a clear, natural everyday conversational pace without stretching words or leaving long pauses. Output only this text:\n${params.segment.text}`;
 
     session.sendClientContent({
       turns: [
@@ -622,7 +698,9 @@ async function* streamSingleSegment(params: {
   let sawQuota = false;
   let attemptedAny = false;
 
-  // 1. Primary generous free-tier path: gemini-4-live
+  let sawRefusal = false;
+
+  // 1. Primary generous free-tier path: gemini-4-live (guarded against verbal refusals)
   const liveCooldownUntil = modelQuotaCooldownUntil.get(LIVE_RECITATION_MODEL) ?? 0;
   if (Date.now() >= liveCooldownUntil) {
     attemptedAny = true;
@@ -653,12 +731,23 @@ async function* streamSingleSegment(params: {
       throw new Error(`Gemini Live audio (${LIVE_RECITATION_MODEL}) returned no audio chunks.`);
     } catch (err) {
       lastError = err;
-      if (yieldedAny || signal?.aborted) {
-        throw err;
-      }
-      if (isQuotaExhaustedError(err)) {
-        sawQuota = true;
-        modelQuotaCooldownUntil.set(LIVE_RECITATION_MODEL, Date.now() + 5 * 60_000);
+      if (err instanceof RecitationRefusalError) {
+        sawRefusal = true;
+        console.warn(
+          `[TTS] Gemini Live refused ${segment.delivery}:${segment.language} ("${err.transcript.slice(0, 80)}"); falling back to pure TTS.`,
+        );
+        if (yieldedAny) {
+          // Refusal appeared after opening chunks flushed: stop cleanly and never cache.
+          return false;
+        }
+      } else {
+        if (yieldedAny || signal?.aborted) {
+          throw err;
+        }
+        if (isQuotaExhaustedError(err)) {
+          sawQuota = true;
+          modelQuotaCooldownUntil.set(LIVE_RECITATION_MODEL, Date.now() + 5 * 60_000);
+        }
       }
     }
   } else {
@@ -757,6 +846,43 @@ async function* streamSingleSegment(params: {
           break;
         }
         await new Promise((r) => setTimeout(r, 450));
+      }
+    }
+  }
+
+  // 3. Final safety net: if Live refused once AND pure TTS models were unavailable/quota-limited,
+  // retry gemini-4-live once with a minimal neutral verbatim reading prompt.
+  if (sawRefusal && !signal?.aborted && Date.now() >= (modelQuotaCooldownUntil.get(LIVE_RECITATION_MODEL) ?? 0)) {
+    let yieldedRetry = false;
+    try {
+      const retryGen = streamSegmentViaLiveApi({
+        segment,
+        voiceName,
+        signal,
+        minimalPrompt: true,
+      });
+      let completedCleanly = false;
+      try {
+        while (true) {
+          const step = await retryGen.next();
+          if (step.done) {
+            completedCleanly = Boolean(step.value);
+            break;
+          }
+          yieldedRetry = true;
+          yield step.value;
+        }
+      } finally {
+        await retryGen.return(false);
+      }
+      if (yieldedRetry) return completedCleanly;
+    } catch (retryErr) {
+      lastError = retryErr;
+      if (retryErr instanceof RecitationRefusalError && yieldedRetry) {
+        return false;
+      }
+      if (isQuotaExhaustedError(retryErr)) {
+        sawQuota = true;
       }
     }
   }

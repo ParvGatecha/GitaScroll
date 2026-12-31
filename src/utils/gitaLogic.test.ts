@@ -378,9 +378,11 @@ test('Gemini quota detector recognizes 429 rate-limit messages and parses retry 
 
   const { buildLiveRecitationSystemInstructionForSegment } = await import('./audioScript.ts');
   const chantPrompt = buildLiveRecitationSystemInstructionForSegment({ delivery: 'chant', language: 'sa' });
-  assert.match(chantPrompt, /Melodically sing and chant/i);
+  assert.match(chantPrompt, /Recite the exact given Devanagari Sanskrit shloka/i);
+  assert.match(chantPrompt, /NEVER say you cannot generate audio/i);
   assert.match(chantPrompt, /EVERY SINGLE WORD completely/i);
-  assert.match(chantPrompt, /NEVER add greetings/i);
+  assert.match(chantPrompt, /NEVER output English/i);
+  assert.ok(!/genuinely chant\/sing/i.test(chantPrompt));
 
   const speakPrompt = buildLiveRecitationSystemInstructionForSegment({ delivery: 'speak', language: 'hi' });
   assert.match(speakPrompt, /DO NOT sing/i);
@@ -445,6 +447,43 @@ test('Recitation pacing fix adds voice-aware anti-stretch guidance and compacts 
   // 50ms leading + 100ms speech + 300ms capped mid gap + 100ms speech + 300ms capped trailing = 850 samples
   assert.equal(compactedSamples, 850);
   assert.equal(compactor.getTrailingSilenceMs(), 300);
+});
+
+test('Recitation refusal guard catches English/Hindi refusals while allowing Sanskrit and Devanagari transcripts', async () => {
+  const { detectRecitationRefusal } = await import('./audioScript.ts');
+
+  assert.equal(
+    detectRecitationRefusal('I cannot generate the audio at this time.', 'chant', 'sa'),
+    true,
+  );
+  assert.equal(
+    detectRecitationRefusal("I'm sorry, I can't sing or chant that right now.", 'chant', 'sa'),
+    true,
+  );
+  assert.equal(
+    detectRecitationRefusal('Sure, here is the Sanskrit verse recitation:', 'chant', 'sa'),
+    true,
+  );
+  assert.equal(
+    detectRecitationRefusal('क्षमा करें, मैं यह ऑडियो उत्पन्न नहीं कर सकता।', 'chant', 'sa'),
+    true,
+  );
+  assert.equal(
+    detectRecitationRefusal('कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।', 'chant', 'sa'),
+    false,
+  );
+  assert.equal(
+    detectRecitationRefusal('karmanye vadhikaraste ma phaleshu kadachana', 'chant', 'sa'),
+    false,
+  );
+  assert.equal(
+    detectRecitationRefusal(
+      'You have a right to perform your actions, never to the fruits thereof.',
+      'speak',
+      'en',
+    ),
+    false,
+  );
 });
 
 test('Phase 2 longest streak, weekly summary, and explainable verse recommendations', async () => {

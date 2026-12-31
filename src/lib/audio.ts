@@ -48,7 +48,7 @@ let activePlayToken = 0;
 let quotaCooldownUntil = 0;
 
 function makeCacheKey(opts: PreloadAudioOptions): string {
-  return `v4:${opts.verseKey || opts.text.slice(0, 64)}:${opts.audioLanguage}:${opts.voiceName}`;
+  return `v5:${opts.verseKey || opts.text.slice(0, 64)}:${opts.audioLanguage}:${opts.voiceName}`;
 }
 
 function putClientCache(key: string, fullPcm: Uint8Array): void {
