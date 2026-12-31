@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   History,
   MessageCircle,
@@ -158,6 +160,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
 }) => {
   const copy = getCopy(appLanguage);
   const [activeConvId, setActiveConvId] = useState<string | null>(conversations[0]?.id ?? null);
+  const [expandedVersesByMsg, setExpandedVersesByMsg] = useState<Record<string, boolean>>({});
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -525,42 +528,73 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Verified Cited Verse Cards */}
-                  {msg.role === 'assistant' && msg.citedVerses.length > 0 && (
-                    <div className="mt-3 w-full max-w-[90%] sm:max-w-[82%] space-y-2.5">
-                      <p className="text-[11px] font-semibold tracking-[0.12em] text-[var(--accent-gold)] px-1">
-                        {copy.ask.verseToReflect.toUpperCase()}
-                      </p>
-                      {msg.citedVerses.map((cv) => (
-                        <div
-                          key={`${cv.chapterNumber}.${cv.verseNumber}`}
-                          className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[#D6AD69]/25 space-y-2"
+                  {/* Collapsible Verified Cited Verse Cards (closed by default) */}
+                  {msg.role === 'assistant' && msg.citedVerses.length > 0 && (() => {
+                    const isExpanded = Boolean(expandedVersesByMsg[msg.id]);
+                    const refSummary = msg.citedVerses
+                      .map((cv) => `BG ${cv.chapterNumber}.${cv.verseNumber}`)
+                      .join(', ');
+                    return (
+                      <div className="mt-2.5 w-full max-w-[90%] sm:max-w-[82%] space-y-2">
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedVersesByMsg((prev) => ({
+                              ...prev,
+                              [msg.id]: !prev[msg.id],
+                            }))
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#D6AD69]/30 bg-[var(--bg-surface)] text-[11px] font-medium text-[var(--accent-gold)] hover:border-[var(--accent-gold)] transition-colors"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[var(--accent-gold)] tabular-nums">
-                              Bhagavad Gita {cv.chapterNumber}.{cv.verseNumber}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenVerseInReader(cv.chapterNumber, cv.verseNumber)
-                              }
-                              className="text-xs font-medium text-[var(--accent-gold)] hover:underline flex items-center gap-1"
-                            >
-                              <BookOpen className="w-3.5 h-3.5" />
-                              Open Verse
-                            </button>
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span className="tabular-nums">
+                            {msg.citedVerses.length === 1
+                              ? `Grounded verse · ${refSummary}`
+                              : `${msg.citedVerses.length} grounded verses · ${refSummary}`}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+
+                        {isExpanded && (
+                          <div className="space-y-2.5 pt-0.5">
+                            {msg.citedVerses.map((cv) => (
+                              <div
+                                key={`${cv.chapterNumber}.${cv.verseNumber}`}
+                                className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[#D6AD69]/25 space-y-2"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-[var(--accent-gold)] tabular-nums">
+                                    Bhagavad Gita {cv.chapterNumber}.{cv.verseNumber}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenVerseInReader(cv.chapterNumber, cv.verseNumber)
+                                    }
+                                    className="text-xs font-medium text-[var(--accent-gold)] hover:underline flex items-center gap-1"
+                                  >
+                                    <BookOpen className="w-3.5 h-3.5" />
+                                    Open Verse
+                                  </button>
+                                </div>
+                                <p className="font-sanskrit text-base text-[var(--text-primary)] whitespace-pre-line">
+                                  {cv.sanskrit}
+                                </p>
+                                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                                  {appLanguage === 'hi' && cv.hindi ? cv.hindi : cv.english}
+                                </p>
+                              </div>
+                            ))}
                           </div>
-                          <p className="font-sanskrit text-base text-[var(--text-primary)] whitespace-pre-line">
-                            {cv.sanskrit}
-                          </p>
-                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                            {appLanguage === 'hi' && cv.hindi ? cv.hindi : cv.english}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Assistant copy & follow-up actions */}
                   {msg.role === 'assistant' && (
