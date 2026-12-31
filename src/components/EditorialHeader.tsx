@@ -48,8 +48,13 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({
           <span className="w-8 h-8 rounded-lg bg-[var(--brand-forest)] text-[#FAF7F0] flex items-center justify-center">
             <BookOpen className="w-4 h-4" />
           </span>
-          <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            GitaScroll
+          <span className="flex flex-col leading-none">
+            <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+              Sarathi
+            </span>
+            <span className="text-[10px] tracking-[0.12em] uppercase text-[var(--accent-gold)] mt-0.5">
+              Living by the Gita
+            </span>
           </span>
         </a>
 

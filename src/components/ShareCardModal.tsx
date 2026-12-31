@@ -1,5 +1,5 @@
 // src/components/ShareCardModal.tsx
-// GitaScroll Verse Sharing Studio — deterministic HTML5 Canvas rendering
+// Sarathi Verse Sharing Studio — deterministic HTML5 Canvas rendering
 // 4 social formats × 6 editorial templates × dynamic text auto-fit (zero clipping).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Link2, MessageCircle, Share2, X } from 'lucide-react';
@@ -293,10 +293,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       ctx.textAlign = 'center';
       ctx.fillStyle = accent;
       ctx.font = '600 26px "Playfair Display", Georgia, serif';
-      ctx.fillText('GitaScroll', width / 2, footerY);
+      ctx.fillText('Sarathi', width / 2, footerY);
       ctx.fillStyle = muted;
       ctx.font = '400 20px Inter, sans-serif';
-      ctx.fillText('gitascroll.amplify.app  ·  Ancient Wisdom. Modern Experience.', width / 2, footerY + 34);
+      ctx.fillText('gitascroll.amplify.app  ·  Living by the Gita', width / 2, footerY + 34);
     };
 
     if (document.fonts?.ready) {
@@ -309,7 +309,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `GitaScroll-${verse.chapterNumber}.${verse.verseNumber}-${format}.png`;
+    link.download = `Sarathi-${verse.chapterNumber}.${verse.verseNumber}-${format}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
     trackEvent('verse_shared', {
@@ -329,7 +329,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       try {
         const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
         if (blob) {
-          const file = new File([blob], `GitaScroll-${verse.chapterNumber}.${verse.verseNumber}.png`, {
+          const file = new File([blob], `Sarathi-${verse.chapterNumber}.${verse.verseNumber}.png`, {
             type: 'image/png',
           });
           if (navigator.canShare?.({ files: [file] })) {

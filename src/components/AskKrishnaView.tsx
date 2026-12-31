@@ -571,7 +571,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                           const citeText = msg.citedVerses
                             .map((cv) => `BG ${cv.chapterNumber}.${cv.verseNumber}`)
                             .join(', ');
-                          const shareable = `${msg.content}${citeText ? `\n\nReferenced: ${citeText}` : ''}\n— Reflection via GitaScroll (https://gitascroll.amplify.app/ask-krishna)`;
+                          const shareable = `${msg.content}${citeText ? `\n\nReferenced: ${citeText}` : ''}\n— Reflection via Sarathi (https://gitascroll.amplify.app/ask-krishna)`;
                           void navigator.clipboard?.writeText(shareable);
                           setCopiedMsgId(msg.id);
                           window.setTimeout(() => setCopiedMsgId(null), 2000);

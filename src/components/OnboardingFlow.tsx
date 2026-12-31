@@ -87,7 +87,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[#F9F5ED]">
-                GitaScroll
+                Sarathi
               </span>
             </div>
 

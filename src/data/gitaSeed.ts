@@ -364,7 +364,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English (after Classical Commentary)',
+        translator: 'Sarathi Clear English (after Classical Commentary)',
         text: 'You have a right to perform your actions, but never to the fruits of those actions. Let not the reward be your sole motive, nor let yourself be drawn into inaction.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -389,7 +389,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Focus wholeheartedly on the quality and sincerity of your effort rather than becoming anxious about outcomes outside your control.',
         practicalApplication: 'Give your undivided attention to one important task today without obsessively checking metrics, praise, or results. Excellence grows when fear of failure steps aside.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -412,7 +412,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Dhritarashtra asked: O Sanjaya, assembled on the sacred field of Kurukshetra, eager for battle, what did my sons and the sons of Pandu do?',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -430,7 +430,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'The Gita opens with Dharma-kshetra—the field of righteousness—reminding us that life’s deepest battles occur within conscience between bias and fairness.',
         practicalApplication: 'Notice today where narrow self-interest (“my side”) clouds your judgment, and step back to look at a situation from the standpoint of fairness and integrity.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -452,7 +452,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Sanjaya said: Seeing the Pandava army arrayed in battle formation, King Duryodhana approached his teacher Drona and spoke these words.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -470,7 +470,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Even with a larger army, Duryodhana feels quiet insecurity when facing disciplined opponents and rushes to his teacher for reassurance.',
         practicalApplication: 'When outward pressure triggers anxiety, pause and check whether you are reacting from quiet fear rather than grounded clarity.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -492,7 +492,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Behold, O teacher, this mighty army of the sons of Pandu, skillfully arrayed for battle by your talented disciple, the son of Drupada.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -510,7 +510,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Duryodhana subtly reminds Drona of an old rivalry by naming Drupada’s son—showing how ego uses pointed words to stir emotion in others.',
         practicalApplication: 'Speak directly and honestly today instead of using subtle reminders or resentment to influence someone’s loyalty.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -532,7 +532,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Here are mighty archers and heroes equal in battle to Bhima and Arjuna: Yuyudhana (Satyaki), Virata, and the great warrior Drupada.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -550,7 +550,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Before taking stock of his own side, Duryodhana first counts the strengths of his rivals—a classic habit of an anxious, comparing mind.',
         practicalApplication: 'Notice when constant comparison magnifies obstacles in your head, and redirect your focus toward steady preparation.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -572,7 +572,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'There are also Dhrishtaketu, Chekitana, the valiant King of Kashi, Purujit, Kuntibhoja, and Shaibya, the noblest among men.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -590,7 +590,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Great allies gathered on the side of Dharma remind us that principled character naturally attracts trustworthy companions.',
         practicalApplication: 'Invest in relationships grounded in shared values and integrity—they become your quiet strength during difficult seasons.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -612,7 +612,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Having spoken thus on the battlefield, Arjuna cast aside his bow and arrows and sat down on the seat of his chariot, his mind overwhelmed with grief.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -630,7 +630,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Even the most capable person can reach a moment of breakdown and confusion. Honest vulnerability is not failure—it is the doorway where real wisdom begins.',
         practicalApplication: 'When you feel overwhelmed, pause instead of pretending everything is fine. Acknowledge your confusion clearly so you can seek grounded perspective.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -653,7 +653,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'O son of Kunti, the contact of the senses with their objects brings sensations of cold and heat, pleasure and pain. They come and go and are impermanent; learn to endure them with steadiness.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -671,7 +671,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Emotional highs and lows move like passing seasons. Suffering deepens when we assume a painful moment will last forever.',
         practicalApplication: 'The next time frustration, rejection, or worry hits, remind yourself gently: “This season will pass.” Stay grounded without reacting impulsively.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -693,7 +693,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'The soul is neither born, nor does it ever die; nor having once existed does it ever cease to be. Unborn, eternal, timeless, and ancient, it is not slain when the body is slain.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -711,7 +711,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Your deepest essence is larger than temporary roles, setbacks, or physical change. Connecting with this inner stillness dissolves existential fear.',
         practicalApplication: 'Spend three quiet minutes today noticing the calm awareness behind your thoughts—separate from your job title, worries, or mistakes.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -733,7 +733,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Steadfast in yoga, O Arjuna, perform your actions abandoning selfish attachment, remaining balanced in success and failure. This evenness of mind is called yoga.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -751,7 +751,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Krishna defines yoga simply as Samatvam—inner equilibrium. Neither inflated by praise nor crushed by defeat, a steady mind acts with clarity.',
         practicalApplication: 'Whether you receive great news or a setback today, practice keeping your inner balance steady before deciding your next move.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -773,7 +773,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'When a person dwells constantly on objects of desire, attachment arises. From attachment springs intense craving, and when craving is thwarted, anger is born.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -791,7 +791,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'This verse maps the psychology of overthinking and anger: obsessive brooding turns a preference into a demand, and unmet demands explode into anger.',
         practicalApplication: 'Catch a repetitive loop of comparison or craving early—before it hardens into frustration. Redirect your attention toward something constructive.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -813,7 +813,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Just as rivers flow into the ocean, which remains ever full and undisturbed, so too the person into whom all desires enter without disturbing their stillness attains peace—not the one who chases every craving.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -831,7 +831,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Peace does not come from satisfying every passing impulse; it comes from becoming deep and steady like an ocean, observing impulses without being swept away.',
         practicalApplication: 'Pause before making an impulsive purchase or reaction today. Notice the desire arise and dissolve while your inner calm stays intact.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -854,7 +854,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Therefore, without selfish attachment, steadily perform the duty that is yours to do; for by acting without attachment, one attains the highest freedom.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -872,7 +872,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Detachment does not mean indifference or laziness. It means caring deeply about doing the right thing well, without letting ego or applause dictate your worth.',
         practicalApplication: 'Identify one responsibility you have been avoiding and complete it cleanly today, simply because it matters.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -894,7 +894,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Whatever standards a noble person sets by their conduct, others naturally follow. Whatever example they live by becomes the measure for the world.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -912,7 +912,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'True leadership is silent integrity. People around us—family, colleagues, friends—absorb far more from our daily example than from our advice.',
         practicalApplication: 'Model the patience, punctuality, or kindness you wish to see in your team or home today.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -934,7 +934,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'It is far better to live your own authentic duty, even imperfectly, than to imitate another’s path flawlessly. Walking your own calling brings growth; borrowing another’s brings inner fear.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -952,7 +952,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Imitating someone else’s career or lifestyle breeds quiet anxiety. Growth blossoms when you honor your own strengths, temperament, and genuine calling.',
         practicalApplication: 'Stop comparing your timeline with someone else’s highlight reel today. Ask: “What work feels genuinely aligned with my strengths?”',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -975,7 +975,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Whenever righteousness declines and unrighteousness rises, O Arjuna, at that time I manifest Myself in the world.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -993,7 +993,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Goodness and moral renewal are built into the fabric of existence. Even in dark times, conscience and dharma awaken anew.',
         practicalApplication: 'Instead of feeling hopeless about what is broken around you, become a quiet force for fairness in your own corner of the world.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1015,7 +1015,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'In this world, there is nothing as purifying as true wisdom. One who practices yoga steadily discovers that wisdom naturally within themselves in due time.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1033,7 +1033,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Real clarity clears away confusion, prejudice, and fear. Wisdom is not hurried—it ripens quietly through steady reflection and lived experience.',
         practicalApplication: 'Dedicate 10 minutes today to genuine learning or deep reading, free from distractions.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1056,7 +1056,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'One who acts offering all efforts to the Supreme, letting go of selfish clinging, remains untouched by taint—just as a lotus leaf remains untouched by water.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1074,7 +1074,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'You can be fully engaged in modern work, family, and ambition without letting stress or cynicism soak into your spirit—like water beading cleanly off a lotus leaf.',
         practicalApplication: 'At the end of your workday today, consciously release lingering office stress instead of carrying it into your evening.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1096,7 +1096,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'The truly wise see with equal vision a learned and humble scholar, a cow, an elephant, a dog, and an outcaste alike.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1114,7 +1114,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Real wisdom dissolves superiority and prejudice. Every living being carries the same spark of consciousness and deserves dignity.',
         practicalApplication: 'Treat everyone you meet today—from senior leaders to service workers—with the same warmth, respect, and attentiveness.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1137,7 +1137,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Lift yourself by your own self; never degrade or belittle yourself. For the mind alone is your closest friend, and the mind alone can become your greatest enemy.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1155,7 +1155,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Self-compassion and self-responsibility go hand in hand. Harsh self-criticism drains your strength, while disciplined encouragement elevates your entire life.',
         practicalApplication: 'Notice your inner self-talk today. Replace one harsh self-judgment with a calm, constructive next step.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1177,7 +1177,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'For one who is balanced in eating and recreation, balanced in work and effort, and balanced in sleep and waking, yoga becomes the destroyer of sorrow.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1195,7 +1195,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Spiritual clarity is deeply grounded in physical balance. Burnout, excess, and chronic exhaustion disturb the mind; sustainable rhythm heals it.',
         practicalApplication: 'Choose one simple rhythm to protect today—a nourished meal without screens, a brisk walk, or shutting down devices 30 minutes before sleep.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1217,7 +1217,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Undoubtedly, O mighty-armed Arjuna, the mind is restless and difficult to restrain; yet through steady practice (abhyasa) and gentle detachment (vairagya), it can indeed be mastered.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1235,7 +1235,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Krishna validates Arjuna’s struggle—overthinking is genuinely hard to tame. The cure is never willpower overnight, but patient daily repetition paired with letting go of distractions.',
         practicalApplication: 'When your mind wanders during work or meditation, gently bring it back without frustration. Every calm return strengthens focus.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1258,7 +1258,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'There is nothing higher than Me, O Arjuna. All of creation rests strung upon Me, like luminous pearls woven on a single thread.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1276,7 +1276,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Though life appears fragmented into separate events and people, an invisible thread of unity holds everything together.',
         practicalApplication: 'Take a moment to look at the natural world or people around you with gratitude for the quiet interconnectedness sustaining your day.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1298,7 +1298,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'This divine illusion of Mine, woven of the three qualities of nature, is indeed difficult to cross. Yet those who take refuge in Me with sincere trust pass beyond it.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1316,7 +1316,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Ego alone rarely outsmarts every illusion of modern distraction and status. Humility and inner surrender break spells that pride cannot.',
         practicalApplication: 'Release the need to control every detail of today; act sincerely and trust the larger unfolding.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1339,7 +1339,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Whatever state of being one remembers upon leaving this body, O son of Kunti, to that very state one attains, shaped by constant contemplation throughout life.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1357,7 +1357,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'What you repeatedly feed your attention becomes your character. Our quiet daily thoughts quietly shape our destiny.',
         practicalApplication: 'Audit what fills the first and last 15 minutes of your day—choose gratitude and wisdom over anxious scrolling.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1379,7 +1379,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Therefore, at all times remember Me and engage in your duty. With mind and intellect anchored in Me, you shall surely find Me without doubt.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1397,7 +1397,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Spirituality and active courage belong together: keep your heart anchored in peace while stepping bravely into life’s arena.',
         practicalApplication: 'Before tackling a challenging conversation or task today, pause for two calm breaths to center your intention, then act boldly.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1420,7 +1420,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'To those who are steadfastly devoted and meditate on Me with undivided heart, I personally carry the burden of providing what they need and preserving what they have.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1438,7 +1438,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'One of the most reassuring promises in the Gita: when you align your life with truth and sincerity, you do not walk alone.',
         practicalApplication: 'Write down one worry about the future and consciously hand over the anxious part while focusing on the honest step in front of you.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1460,7 +1460,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Whoever offers Me with love a leaf, a flower, a fruit, or even water—that offering of a pure, devoted heart I gladly accept.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1478,7 +1478,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Sincerity outweighs spectacle. What makes any gift, prayer, or gesture sacred is the warmth and purity of the heart behind it.',
         practicalApplication: 'Offer a small, sincere gesture of kindness today—a heartfelt message, listening closely, or helping without expecting recognition.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1501,7 +1501,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'O Arjuna, I am the Self seated in the hearts of all beings. I am the beginning, the middle, and also the end of all creation.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1519,7 +1519,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'The sacred is not distant or unreachable—it resides quietly inside every human heart, waiting to be recognized in stillness and empathy.',
         practicalApplication: 'In a difficult interaction today, remember that the same silent awareness lives in the other person too.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1541,7 +1541,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Know that whatever is glorious, radiant, beautiful, or full of vitality springs from just a spark of My splendor.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1559,7 +1559,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Beauty, art, music, sunlight, and human excellence can all become reminders of wonder rather than triggers for envy.',
         practicalApplication: 'Pause once today to genuinely admire someone else’s talent or a moment of beauty around you without comparison.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1582,7 +1582,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'One who acts in harmony with the highest good, devoted and free from selfish clinging, and harbors no enmity toward any living being—such a person comes to Me, O Pandava.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1600,7 +1600,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Often called the essence of the entire Gita in one verse: purposeful work, inner devotion, non-attachment, and zero hatred toward any creature.',
         practicalApplication: 'Notice if you are carrying a grudge today. Choose to lay down bitterness—not to excuse wrong, but to free your own heart.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1623,7 +1623,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'One who bears no ill-will toward any being, who is friendly and compassionate, free from possessiveness and ego, steady in sorrow and joy, and ever forgiving—is deeply dear to Me.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1641,7 +1641,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'True spirituality shows up in how gently you treat people: friendliness, compassion, humility, emotional steadiness, and forgiveness.',
         practicalApplication: 'Practice forgiving one minor slight or mistake today instead of replaying it in your head.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1663,7 +1663,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'One by whom the world is not agitated, and who is not agitated by the world—free from elation, envy, fear, and anxiety—that person is truly dear to Me.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1681,7 +1681,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Peace works both ways: we refuse to spread needless drama into others’ lives, and we guard our own serenity from being hijacked by noise.',
         practicalApplication: 'Be a calming presence in one conversation today—listen fully and lower the emotional temperature.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1704,7 +1704,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Humility, absence of pretension, non-harming, patience, straightforwardness, respect for teachers, purity, steadiness, and self-restraint—these are declared to be true knowledge.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1722,7 +1722,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Notice that Krishna defines knowledge not as trivia or cleverness, but as character: humility, honesty, kindness, and self-mastery.',
         practicalApplication: 'Choose one quality from this verse—such as straightforwardness or patience—and practice it intentionally all day.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1745,7 +1745,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'O Pandava, one who neither resents clarity, restless activity, nor dullness when they arise, nor clings to them when they depart, rises beyond the pull of shifting moods.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1763,7 +1763,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Energy levels fluctuate naturally—some hours bring bright focus, others bring restlessness or fatigue. Observing these moods calmly without fighting them gives you freedom.',
         practicalApplication: 'When you notice sluggishness or restlessness today, label it gently (“low energy passing through”) and respond wisely instead of panicking.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1786,7 +1786,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'I am seated in the hearts of all beings. From Me arise memory, understanding, and the letting go of doubt; I am the ultimate truth sought by all wisdom.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1804,7 +1804,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Deep intuition and clarity are never alien to you—they emerge when the noisy surface of the mind grows quiet enough to listen inward.',
         practicalApplication: 'Before seeking ten outside opinions on a personal choice today, spend five silent minutes listening to your own clearest intuition.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1827,7 +1827,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Vigor, forgiveness, fortitude, cleanliness of heart, freedom from malice, and absence of excessive pride—these belong to one who nurtures divine qualities, O Arjuna.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1845,7 +1845,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Real strength combines radiant vitality (tejas) with gentleness (kshama) and steadiness (dhriti)—courageous yet humble.',
         practicalApplication: 'Stand firm on your values today without arrogance, pairing quiet confidence with grace.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1867,7 +1867,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'There are three gates to self-destruction and inner torment: unchecked craving, anger, and greed. Therefore, one should consciously let go of these three.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1885,7 +1885,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Inner misery is rarely caused by fate alone—it usually walks through one of three doors: compulsive craving, hot anger, or endless greed.',
         practicalApplication: 'Notice which of the three tends to pull you off balance most often, and practice catching it in the first ten seconds.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1908,7 +1908,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Each person’s faith reflects their inner nature, O Arjuna. A human being is made of their deepest convictions; whatever you truly place your faith in, that you become.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1926,7 +1926,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Shraddha is deeper than belief—it is what you silently trust and invest your life in. Elevate what you value, and your entire life rises to meet it.',
         practicalApplication: 'Reflect on what values guide your decisions when nobody is watching, and align one choice today with your highest aspiration.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1948,7 +1948,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Words that cause no distress, that are truthful, gentle, and beneficial—along with regular study of wisdom—this is called the discipline of speech.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -1966,7 +1966,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Before speaking or texting, the Gita offers a four-part filter: Is it calm? Is it true? Is it kind? Is it genuinely helpful?',
         practicalApplication: 'Use Krishna’s fourfold speech filter on one important message or conversation today.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -1989,7 +1989,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'By being wholeheartedly devoted to one’s own natural work and calling, a person attains fulfillment and excellence.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -2007,7 +2007,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Fulfillment is not reserved for a single prestigious profession. Any honest craft practiced with devotion and care becomes a path to mastery.',
         practicalApplication: 'Bring renewed craftsmanship and care to your daily work today, treating even ordinary tasks as worthy of excellence.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -2029,7 +2029,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'The Supreme dwells in the region of the heart of all beings, O Arjuna, guiding all creatures as they move through the turning wheel of nature.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -2047,7 +2047,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'Recognizing a quiet guiding presence within the heart softens ego-driven anxiety and restores inner trust.',
         practicalApplication: 'Place a hand over your breath for thirty seconds today and let go of the illusion that you must shoulder the entire universe alone.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -2069,7 +2069,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Letting go of every anxious attachment to rigid burdens, take refuge in Me alone. I shall free you from all sorrow and guilt—do not grieve.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -2087,7 +2087,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: '“Mā śucaḥ — Do not grieve.” Krishna’s crowning assurance invites us to release paralyzing guilt over the past and step forward in serene trust.',
         practicalApplication: 'Let go of one old regret that no longer serves you. Take the lesson, release the shame, and move ahead with a lighter heart.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',
@@ -2109,7 +2109,7 @@ export const SEED_VERSES: SeedVerse[] = [
     translations: [
       {
         language: 'en',
-        translator: 'GitaScroll Clear English',
+        translator: 'Sarathi Clear English',
         text: 'Wherever there is Krishna, the Lord of Wisdom, and wherever there is Arjuna, the ready archer of dedicated action—there surely dwell prosperity, victory, grace, and enduring righteousness.',
         license: 'CC0 / Public Domain',
         isDefault: true,
@@ -2127,7 +2127,7 @@ export const SEED_VERSES: SeedVerse[] = [
         language: 'en',
         meaning: 'The final verse of the Bhagavad Gita unites vision (Krishna) with courageous execution (Arjuna). Wisdom without action stays abstract; action without wisdom loses direction. Together, they flourish.',
         practicalApplication: 'Pair one quiet insight you gained today with one concrete, courageous step in the real world.',
-        commentarySource: 'GitaScroll Editorial Synthesis',
+        commentarySource: 'Sarathi Editorial Synthesis',
       },
       {
         language: 'hi',

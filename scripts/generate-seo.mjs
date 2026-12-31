@@ -58,16 +58,16 @@ function writeSeoHtml(routePath, { title, description, canonical, ogType = 'arti
 // 1. Static hub pages
 const staticUrls = [
   { loc: '/', changefreq: 'daily', priority: '1.0' },
-  { loc: '/bhagavad-gita', changefreq: 'weekly', priority: '0.95', title: 'What is the Bhagavad Gita? Complete Guide | GitaScroll', desc: 'Learn what the Bhagavad Gita is, how many verses it contains, its teaching on Karma Yoga, and how to apply it daily.' },
-  { loc: '/bhagavad-gita/chapters', changefreq: 'weekly', priority: '0.9', title: 'All 18 Chapters of the Bhagavad Gita | GitaScroll', desc: 'Browse all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English.' },
-  { loc: '/verses', changefreq: 'weekly', priority: '0.9', title: 'Search Bhagavad Gita Verses by Theme | GitaScroll', desc: 'Find Bhagavad Gita verses on overthinking, karma, attachment, failure, peace, and purpose.' },
-  { loc: '/verse-of-the-day', changefreq: 'daily', priority: '0.9', title: 'Bhagavad Gita Verse of the Day | GitaScroll', desc: 'Read today’s Bhagavad Gita verse with Sanskrit, Hindi, English, reflection, and shareable wisdom card.' },
-  { loc: '/bhagavad-gita-in-english', changefreq: 'weekly', priority: '0.85', title: 'Bhagavad Gita in English — All 18 Chapters | GitaScroll', desc: 'Read all 18 chapters and 701 verses of the Bhagavad Gita in clear modern English.' },
-  { loc: '/bhagavad-gita-in-hindi', changefreq: 'weekly', priority: '0.85', title: 'श्रीमद्भगवद्गीता हिंदी में — सभी 18 अध्याय | GitaScroll', desc: 'सभी 18 अध्याय और 701 श्लोक मूल संस्कृत, सरल हिंदी अनुवाद और व्याख्या के साथ पढ़ें।' },
-  { loc: '/ask-krishna', changefreq: 'weekly', priority: '0.9', title: 'Ask Krishna AI — Bhagavad Gita Guidance | GitaScroll', desc: 'Ask life questions and explore answers inspired by authentic Bhagavad Gita verses.' },
+  { loc: '/bhagavad-gita', changefreq: 'weekly', priority: '0.95', title: 'What is the Bhagavad Gita? Complete Guide | Sarathi', desc: 'Learn what the Bhagavad Gita is, how many verses it contains, its teaching on Karma Yoga, and how to apply it daily.' },
+  { loc: '/bhagavad-gita/chapters', changefreq: 'weekly', priority: '0.9', title: 'All 18 Chapters of the Bhagavad Gita | Sarathi', desc: 'Browse all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English.' },
+  { loc: '/verses', changefreq: 'weekly', priority: '0.9', title: 'Search Bhagavad Gita Verses by Theme | Sarathi', desc: 'Find Bhagavad Gita verses on overthinking, karma, attachment, failure, peace, and purpose.' },
+  { loc: '/verse-of-the-day', changefreq: 'daily', priority: '0.9', title: 'Bhagavad Gita Verse of the Day | Sarathi', desc: 'Read today’s Bhagavad Gita verse with Sanskrit, Hindi, English, reflection, and shareable wisdom card.' },
+  { loc: '/bhagavad-gita-in-english', changefreq: 'weekly', priority: '0.85', title: 'Bhagavad Gita in English — All 18 Chapters | Sarathi', desc: 'Read all 18 chapters and 701 verses of the Bhagavad Gita in clear modern English.' },
+  { loc: '/bhagavad-gita-in-hindi', changefreq: 'weekly', priority: '0.85', title: 'श्रीमद्भगवद्गीता हिंदी में — सभी 18 अध्याय | Sarathi', desc: 'सभी 18 अध्याय और 701 श्लोक मूल संस्कृत, सरल हिंदी अनुवाद और व्याख्या के साथ पढ़ें।' },
+  { loc: '/ask-krishna', changefreq: 'weekly', priority: '0.9', title: 'Ask Krishna AI — Bhagavad Gita Guidance | Sarathi', desc: 'Ask life questions and explore answers inspired by authentic Bhagavad Gita verses.' },
   { loc: '/discover', changefreq: 'daily', priority: '0.85' },
   { loc: '/daily', changefreq: 'daily', priority: '0.8' },
-  { loc: '/about', changefreq: 'monthly', priority: '0.6', title: 'About GitaScroll — Sources & Philosophy', desc: 'Learn about GitaScroll’s verified scripture sources, design philosophy, and AI principles.' },
+  { loc: '/about', changefreq: 'monthly', priority: '0.6', title: 'About Sarathi — Sources & Philosophy', desc: 'Learn about Sarathi’s verified scripture sources, design philosophy, and AI principles.' },
 ];
 
 for (const u of staticUrls) {
@@ -92,7 +92,7 @@ for (let ch = 1; ch <= 18; ch++) {
     .map((v) => `<li><a href="/bhagavad-gita/chapter-${ch}/verse-${v.verseNumber}">BG ${ch}.${v.verseNumber}: ${escAttr((v.enModern || '').slice(0, 90))}</a></li>`)
     .join('');
   writeSeoHtml(loc, {
-    title: `Bhagavad Gita Chapter ${ch} — All ${chVerses.length} Verses | GitaScroll`,
+    title: `Bhagavad Gita Chapter ${ch} — All ${chVerses.length} Verses | Sarathi`,
     description: `Read all ${chVerses.length} verses of Bhagavad Gita Chapter ${ch} in Sanskrit, Hindi, and English with meanings and reflections.`,
     canonical: loc,
     jsonLd: {
@@ -112,7 +112,7 @@ for (let ch = 1; ch <= 18; ch++) {
 const verseUrls = rawCorpus.map((v) => {
   const loc = `/bhagavad-gita/chapter-${v.chapterNumber}/verse-${v.verseNumber}`;
   const enShort = (v.enModern || '').slice(0, 145).replace(/\s+/g, ' ').trim();
-  const title = `Bhagavad Gita ${v.chapterNumber}.${v.verseNumber} — Meaning & Reflection | GitaScroll`;
+  const title = `Bhagavad Gita ${v.chapterNumber}.${v.verseNumber} — Meaning & Reflection | Sarathi`;
   const description = `BG ${v.chapterNumber}.${v.verseNumber}: ${enShort}`;
   writeSeoHtml(loc, {
     title,

@@ -210,14 +210,14 @@ export default function App() {
   useEffect(() => {
     if (route.kind === 'home') {
       applySeoMeta({
-        title: 'GitaScroll — Find Clarity in the Wisdom of the Bhagavad Gita',
+        title: 'Sarathi — Living by the Gita | Wisdom of the Bhagavad Gita',
         description:
           'Explore all 701 verses of the Bhagavad Gita across 18 chapters in Sanskrit, Hindi, and English. Daily wisdom, distraction-free reading, reflection journal, and Ask Krishna AI.',
         canonicalPath: '/',
       });
     } else if (route.kind === 'gita-guide') {
       applySeoMeta({
-        title: 'What is the Bhagavad Gita? Complete Guide | GitaScroll',
+        title: 'What is the Bhagavad Gita? Complete Guide | Sarathi',
         description:
           'Learn what the Bhagavad Gita is, how many verses it contains, its core teaching on Karma Yoga, and how to apply its wisdom in everyday modern life.',
         canonicalPath: '/bhagavad-gita',
@@ -243,7 +243,7 @@ export default function App() {
                 name: 'How many verses are in the Bhagavad Gita?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'The classical recension on GitaScroll contains 18 chapters and 701 verses in Sanskrit, Hindi, and English.',
+                  text: 'The classical recension on Sarathi contains 18 chapters and 701 verses in Sanskrit, Hindi, and English.',
                 },
               },
             ],
@@ -252,7 +252,7 @@ export default function App() {
       });
     } else if (route.kind === 'chapters') {
       applySeoMeta({
-        title: 'All 18 Chapters of the Bhagavad Gita | GitaScroll',
+        title: 'All 18 Chapters of the Bhagavad Gita | Sarathi',
         description:
           'Browse all 18 chapters of the Bhagavad Gita with Sanskrit names, English summaries, verse counts, and progress tracking.',
         canonicalPath: '/bhagavad-gita/chapters',
@@ -266,8 +266,8 @@ export default function App() {
       const ch = chapters.find((c) => c.chapterNumber === route.chapterNumber);
       applySeoMeta({
         title: ch
-          ? `Bhagavad Gita Chapter ${ch.chapterNumber}: ${ch.titleEnglish} | GitaScroll`
-          : `Bhagavad Gita Chapter ${route.chapterNumber} | GitaScroll`,
+          ? `Bhagavad Gita Chapter ${ch.chapterNumber}: ${ch.titleEnglish} | Sarathi`
+          : `Bhagavad Gita Chapter ${route.chapterNumber} | Sarathi`,
         description:
           ch?.summaryEnglish?.slice(0, 160) ||
           `Read all verses of Bhagavad Gita Chapter ${route.chapterNumber} in Sanskrit, Hindi, and English with meanings and reflections.`,
@@ -290,7 +290,7 @@ export default function App() {
       );
       const en = v?.translations.find((t) => t.language === 'en')?.text ?? '';
       applySeoMeta({
-        title: `Bhagavad Gita ${route.chapterNumber}.${route.verseNumber} — Meaning & Reflection | GitaScroll`,
+        title: `Bhagavad Gita ${route.chapterNumber}.${route.verseNumber} — Meaning & Reflection | Sarathi`,
         description: en
           ? `BG ${route.chapterNumber}.${route.verseNumber}: ${en.slice(0, 140)}`
           : `Read Bhagavad Gita Chapter ${route.chapterNumber}, Verse ${route.verseNumber} in Sanskrit, Hindi, and English.`,
@@ -317,14 +317,14 @@ export default function App() {
       });
     } else if (route.kind === 'verse-of-day') {
       applySeoMeta({
-        title: 'Bhagavad Gita Verse of the Day | GitaScroll',
+        title: 'Bhagavad Gita Verse of the Day | Sarathi',
         description:
           'Read today’s Bhagavad Gita verse with original Sanskrit, Hindi and English translations, reflection, and a shareable wisdom card.',
         canonicalPath: '/verse-of-the-day',
       });
     } else if (route.kind === 'verses-hub') {
       applySeoMeta({
-        title: 'Search Bhagavad Gita Verses by Theme | GitaScroll',
+        title: 'Search Bhagavad Gita Verses by Theme | Sarathi',
         description:
           'Explore Bhagavad Gita verses about overthinking, karma, failure, attachment, peace, purpose, and emotions.',
         canonicalPath: '/verses',
@@ -333,8 +333,8 @@ export default function App() {
       applySeoMeta({
         title:
           route.language === 'hi'
-            ? 'श्रीमद्भगवद्गीता हिंदी में — सभी 18 अध्याय | GitaScroll'
-            : 'Bhagavad Gita in English — All 18 Chapters | GitaScroll',
+            ? 'श्रीमद्भगवद्गीता हिंदी में — सभी 18 अध्याय | Sarathi'
+            : 'Bhagavad Gita in English — All 18 Chapters | Sarathi',
         description:
           route.language === 'hi'
             ? 'सभी 18 अध्याय और 701 श्लोक मूल संस्कृत, सरल हिंदी अर्थ और व्याख्या के साथ।'
@@ -344,35 +344,35 @@ export default function App() {
       });
     } else if (route.kind === 'ask') {
       applySeoMeta({
-        title: 'Ask Krishna AI — Bhagavad Gita Guidance | GitaScroll',
+        title: 'Ask Krishna AI — Bhagavad Gita Guidance | Sarathi',
         description:
           'Ask life questions and explore answers inspired by authentic Bhagavad Gita verses via calm chat or live voice conversation.',
         canonicalPath: '/ask-krishna',
       });
     } else if (route.kind === 'about') {
       applySeoMeta({
-        title: 'About GitaScroll — Sources & Philosophy',
+        title: 'About Sarathi — Sources & Philosophy',
         description:
-          'Learn how GitaScroll brings together verified Bhagavad Gita translations, calm editorial reading, and retrieval-grounded AI reflection.',
+          'Learn how Sarathi brings together verified Bhagavad Gita translations, calm editorial reading, and retrieval-grounded AI reflection.',
         canonicalPath: '/about',
       });
     } else if (route.kind === 'discover') {
       applySeoMeta({
-        title: 'Discover Verses — GitaScroll',
+        title: 'Discover Verses — Sarathi',
         description:
           'Scroll through all 701 Bhagavad Gita verses sequentially or by theme with audio recitation in Sanskrit, Hindi, and English.',
         canonicalPath: '/discover',
       });
     } else if (route.kind === 'read') {
       applySeoMeta({
-        title: 'Chapter Reader — GitaScroll',
+        title: 'Chapter Reader — Sarathi',
         description:
           'Distraction-free Bhagavad Gita chapter reader with adjustable typography, light/dark/parchment themes, and audio playback.',
         canonicalPath: '/read',
       });
     } else if (route.kind === 'daily') {
       applySeoMeta({
-        title: 'Daily Wisdom & Reading Journeys — GitaScroll',
+        title: 'Daily Wisdom & Reading Journeys — Sarathi',
         description:
           'Build a calm daily Bhagavad Gita reading rhythm with curated journeys, streaks, and daily verses.',
         canonicalPath: '/daily',
@@ -453,7 +453,7 @@ export default function App() {
         setJourneys(fallback.journeys);
         setDaily(fallback.daily);
       } catch {
-        setBootError('Unable to reach the GitaScroll scripture server. Please retry.');
+        setBootError('Unable to reach the Sarathi scripture server. Please retry.');
       }
     } finally {
       window.clearTimeout(timeoutId);
@@ -562,7 +562,7 @@ export default function App() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
-      showToast('Signed in and syncing your GitaScroll sanctuary.');
+      showToast('Signed in and syncing your Sarathi sanctuary.');
       trackEvent('user_signed_in');
     } catch {
       showToast('Sign-in was cancelled or blocked by popup settings.');
@@ -841,7 +841,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col items-center justify-center p-6 gap-4">
         <div className="w-10 h-10 rounded-full border-2 border-[var(--brand-forest)] border-t-transparent animate-spin" />
-        <p className="font-display text-2xl text-[var(--brand-forest)]">GitaScroll</p>
+        <p className="font-display text-2xl text-[var(--brand-forest)]">Sarathi</p>
         <p className="text-xs text-[var(--text-muted)]">Opening timeless wisdom...</p>
       </div>
     );
@@ -915,7 +915,7 @@ export default function App() {
                   speaker: 'Krishna',
                   artworkKey: 'flute',
                   reviewStatus: 'verified',
-                  sourceAttribution: 'GitaScroll',
+                  sourceAttribution: 'Sarathi',
                   translations: [{ language: 'en', translator: '', text: q, license: '', isDefault: true }],
                   explanations: [],
                   topics: [],
@@ -1024,7 +1024,7 @@ export default function App() {
                 <BookOpen className="w-4 h-4" />
               </div>
               <span className="font-display text-xl font-semibold tracking-tight whitespace-nowrap">
-                GitaScroll
+                Sarathi
               </span>
             </button>
           </div>

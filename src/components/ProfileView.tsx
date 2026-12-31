@@ -324,7 +324,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <div>
               <h2 className="font-display text-lg font-semibold">
-                {isPremium ? 'GitaScroll Premium Active' : copy.profile.premiumCardTitle}
+                {isPremium ? 'Sarathi Premium Active' : copy.profile.premiumCardTitle}
               </h2>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
                 {copy.profile.premiumCardSub}
@@ -906,7 +906,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <div>
                   <p className="text-sm font-medium">Privacy &amp; Data Control</p>
                   <p className="text-xs text-[var(--text-muted)]">
-                    GitaScroll collects only your reading preferences and optional cloud library.
+                    Sarathi collects only your reading preferences and optional cloud library.
                   </p>
                 </div>
 

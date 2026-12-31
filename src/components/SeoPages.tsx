@@ -1,5 +1,5 @@
 // src/components/SeoPages.tsx
-// Dedicated indexable SEO & AEO pages for GitaScroll:
+// Dedicated indexable SEO & AEO pages for Sarathi:
 // /bhagavad-gita, /bhagavad-gita/chapters, /bhagavad-gita/chapter-:n,
 // /bhagavad-gita/chapter-:n/verse-:v, /verses, /verse-of-the-day,
 // /bhagavad-gita-in-english, /bhagavad-gita-in-hindi, /about.
@@ -172,7 +172,7 @@ export const SeoPages: React.FC<SeoPagesProps> = ({
         <div className="max-w-3xl mx-auto px-5 sm:px-8 py-20 text-center space-y-4">
           <h1 className="font-display text-3xl font-semibold">Verse not found</h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Browse all 18 chapters and 701 verses in the GitaScroll directory.
+            Browse all 18 chapters and 701 verses in the Sarathi directory.
           </p>
           <a
             href="/bhagavad-gita/chapters"
@@ -744,7 +744,7 @@ export const SeoPages: React.FC<SeoPagesProps> = ({
           <h2 className="font-display text-2xl sm:text-3xl font-semibold">How many verses are in the Bhagavad Gita?</h2>
           <p className="text-base text-[var(--text-secondary)] leading-relaxed">
             The traditional recension contains <strong>18 chapters</strong> and <strong>700–701 verses</strong>{' '}
-            (depending on whether Chapter 13’s opening verse spoken by Arjuna is included). GitaScroll
+            (depending on whether Chapter 13’s opening verse spoken by Arjuna is included). Sarathi
             presents the complete <strong>701-verse</strong> edition with Sanskrit Devanagari,
             transliteration, Hindi, and English translations.
           </p>
@@ -832,11 +832,11 @@ export const SeoPages: React.FC<SeoPagesProps> = ({
   // --- ABOUT PAGE ---
   return (
     <article className="max-w-3xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-8">
-      <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'About GitaScroll' }]} />
+      <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'About Sarathi' }]} />
       <header className="space-y-3">
-        <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight">About GitaScroll</h1>
+        <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight">About Sarathi</h1>
         <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
-          GitaScroll makes the timeless teachings of the Bhagavad Gita calm, readable, and
+          Sarathi makes the timeless teachings of the Bhagavad Gita calm, readable, and
           genuinely useful for everyday life — free forever for all 701 verses.
         </p>
       </header>

@@ -135,7 +135,7 @@ const SUBSCRIPTION_PLANS = [
     periodLabel: 'one-time',
     savingsLabel: 'Best long-term value',
     features: [
-      'Permanent access to all GitaScroll Premium features',
+      'Permanent access to all Sarathi Premium features',
       'Support open, verified Bhagavad Gita preservation',
       'All future journeys, audio voices & themes included',
     ],
@@ -147,7 +147,7 @@ const SUBSCRIPTION_PLANS = [
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'GitaScroll',
+    service: 'Sarathi',
     backend: process.env['AMPLIFY_BACKEND_BRANCH_ARN']
       ? 'amplify-gen3'
       : process.env['SQL_HOST']
@@ -1174,7 +1174,7 @@ app.post('/api/ask-krishna', optionalAuth, async (req: AuthRequest, res) => {
           used: allowance.used,
           limit: allowance.limit,
           error:
-            'You have used your 3 free daily Ask Krishna questions. Return tomorrow or explore GitaScroll Premium for extended conversations.',
+            'You have used your 3 free daily Ask Krishna questions. Return tomorrow or explore Sarathi Premium for extended conversations.',
         });
         return;
       }
@@ -1703,11 +1703,11 @@ async function startServer() {
   }
 
   server.listen(port, host, () => {
-    console.log(`GitaScroll server running on http://${host}:${port}`);
+    console.log(`Sarathi server running on http://${host}:${port}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start GitaScroll server:', err);
+  console.error('Failed to start Sarathi server:', err);
   process.exit(1);
 });

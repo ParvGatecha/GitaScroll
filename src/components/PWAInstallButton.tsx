@@ -70,7 +70,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Install GitaScroll on your phone"
+      aria-label="Install Sarathi on your phone"
       data-testid="pwa-install-guide-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
     >
@@ -79,7 +79,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/pwa-192x192.png"
-              alt="GitaScroll App Icon"
+              alt="Sarathi App Icon"
               className="w-10 h-10 rounded-xl shrink-0 border border-[#D6AD69]/30"
             />
             <div className="min-w-0">
@@ -87,7 +87,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 INSTALLABLE MOBILE APP
               </p>
               <h3 className="font-display text-lg font-semibold truncate">
-                {appLanguage === 'hi' ? 'फ़ोन पर GitaScroll इंस्टॉल करें' : 'Install GitaScroll on Phone'}
+                {appLanguage === 'hi' ? 'फ़ोन पर Sarathi इंस्टॉल करें' : 'Install Sarathi on Phone'}
               </h3>
             </div>
           </div>
@@ -205,7 +205,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#F9F5ED] truncate">
-                {appLanguage === 'hi' ? 'GitaScroll ऐप इंस्टॉल करें' : 'Install GitaScroll App'}
+                {appLanguage === 'hi' ? 'Sarathi ऐप इंस्टॉल करें' : 'Install Sarathi App'}
               </p>
               <p className="text-[10px] text-[#9BA7BC] truncate">
                 {isIOS ? 'Add to iPhone Home Screen' : 'Full-screen offline scripture reading'}
@@ -248,7 +248,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="flex items-center gap-3.5 min-w-0">
             <img
               src="/pwa-192x192.png"
-              alt="GitaScroll"
+              alt="Sarathi"
               className="w-12 h-12 rounded-2xl shrink-0 border border-[#D6AD69]/35"
             />
             <div className="min-w-0">
@@ -257,8 +257,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </p>
               <h2 className="font-display text-lg font-semibold leading-snug">
                 {appLanguage === 'hi'
-                  ? 'अपने फ़ोन पर GitaScroll इंस्टॉल करें'
-                  : 'Install GitaScroll on Your Phone'}
+                  ? 'अपने फ़ोन पर Sarathi इंस्टॉल करें'
+                  : 'Install Sarathi on Your Phone'}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Launch full-screen from your home screen with offline verse caching and live voice support.

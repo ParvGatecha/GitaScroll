@@ -35,7 +35,7 @@ export const EditorialFooter: React.FC = () => {
                 <BookOpen className="w-4 h-4" />
               </span>
               <span className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                GitaScroll
+                Sarathi
               </span>
             </a>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-xs">
@@ -101,7 +101,7 @@ export const EditorialFooter: React.FC = () => {
             </a>
           </div>
           <p className="text-xs text-[var(--text-muted)] text-center sm:text-right">
-            © {new Date().getFullYear()} GitaScroll · Verified scripture text via{' '}
+            © {new Date().getFullYear()} Sarathi · Verified scripture text via{' '}
             <a
               href="https://bhagwadgita.info/"
               target="_blank"

@@ -1,5 +1,5 @@
 // src/components/HomePage.tsx
-// Flagship editorial homepage for GitaScroll — warm ivory, deep forest green,
+// Flagship editorial homepage for Sarathi — warm ivory, deep forest green,
 // muted saffron & gold, calm typography, interactive verse preview, 18 chapters,
 // Verse of the Day, Ask Krishna AI intro, Daily Habit preview, AEO FAQ, and Final CTA.
 import React, { useMemo, useState } from 'react';
@@ -59,7 +59,7 @@ const HOME_FAQS = [
   },
   {
     q: 'How many verses are in the Bhagavad Gita?',
-    a: 'The classical recension presented on GitaScroll contains 18 chapters and 701 verses in Sanskrit, paired with Hindi and English translations and practical life reflections.',
+    a: 'The classical recension presented on Sarathi contains 18 chapters and 701 verses in Sanskrit, paired with Hindi and English translations and practical life reflections.',
   },
   {
     q: 'What does the Bhagavad Gita say about karma?',

@@ -661,7 +661,7 @@ export const ReadView: React.FC<ReadViewProps> = ({
           {chapterVerses.length < activeChapter.verseCount && (
             <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 text-xs text-[var(--text-muted)] leading-relaxed">
               Showing {chapterVerses.length} verified canonical key verses of Chapter{' '}
-              {activeChapter.chapterNumber}’s {activeChapter.verseCount} total verses. GitaScroll
+              {activeChapter.chapterNumber}’s {activeChapter.verseCount} total verses. Sarathi
               never fabricates unverified Sanskrit shlokas—administrators can import complete
               verified 700-verse JSON or CSV scripture editions in Profile &rarr; Settings.
             </div>

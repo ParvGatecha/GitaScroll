@@ -147,7 +147,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
-        name: 'GitaScroll',
+        name: 'Sarathi',
         description: `${orderData.plan?.nameEnglish ?? selectedPlan?.nameEnglish ?? 'Premium'} (${orderData.plan?.periodLabel ?? ''})`,
         order_id: currentOrderId,
         prefill: {
@@ -174,7 +174,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
             const verifyData = (await verifyRes.json()) as { active?: boolean; error?: string };
             if (verifyRes.ok && verifyData.active) {
               setStatusTone('success');
-              setStatusMessage('Payment confirmed! GitaScroll Premium is now active on all your devices.');
+              setStatusMessage('Payment confirmed! Sarathi Premium is now active on all your devices.');
               onSubscriptionVerified?.(true);
             } else {
               setStatusTone('error');
@@ -239,7 +239,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="GitaScroll Premium plans"
+      aria-label="Sarathi Premium plans"
     >
       <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--bg-surface)] border border-[#D6AD69]/30 text-[var(--text-primary)] shadow-2xl">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)]">
@@ -248,7 +248,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
               <Crown className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-semibold">GitaScroll Premium</h2>
+              <h2 className="font-display text-xl font-semibold">Sarathi Premium</h2>
               <p className="text-xs text-[var(--text-muted)]">
                 All 701 verses remain free forever · Upgrade for deeper audio, journeys &amp; AI
               </p>

@@ -3,7 +3,7 @@ import type { AppLanguage } from '../types/gita.ts';
 
 export const UI_COPY = {
   en: {
-    brand: 'GitaScroll',
+    brand: 'Sarathi',
     tagline: 'Ancient Wisdom. Modern Life.',
     nav: {
       discover: 'Sequential',
@@ -18,12 +18,12 @@ export const UI_COPY = {
       stepLangTitle: 'Choose your verse languages',
       stepLangSub: 'Display Sanskrit, Hindi, and English side by side—you can switch anytime while reading.',
       stepTopicsTitle: 'What brings you to the Gita?',
-      stepTopicsSub: 'Select the areas of life you want GitaScroll to personalize for your Discover feed.',
+      stepTopicsSub: 'Select the areas of life you want Sarathi to personalize for your Discover feed.',
       stepReminderTitle: 'Build a peaceful daily ritual',
       stepReminderSub: 'Set a gentle daily reading goal and optional reminder time.',
       stepReadyTitle: 'Your sanctuary is ready',
       stepReadySub: 'Explore all 18 chapters, scroll timeless verses, and reflect with Ask Krishna—even as a guest.',
-      enterApp: 'Enter GitaScroll',
+      enterApp: 'Enter Sarathi',
       next: 'Continue',
       back: 'Back',
     },
@@ -99,7 +99,7 @@ export const UI_COPY = {
       likedTab: 'Liked',
       journalTab: 'Journal',
       settingsTab: 'Settings',
-      premiumCardTitle: 'GitaScroll Premium',
+      premiumCardTitle: 'Sarathi Premium',
       premiumCardSub: 'Extended Ask Krishna chats, audio recitations, all 5 journeys & themes.',
       upgradeCta: 'Explore Plans',
       adminTitle: 'Scripture Import & Verification',
@@ -107,7 +107,7 @@ export const UI_COPY = {
     },
   },
   hi: {
-    brand: 'GitaScroll',
+    brand: 'Sarathi',
     tagline: 'प्राचीन ज्ञान। आधुनिक जीवन।',
     nav: {
       discover: 'क्रमबद्ध',
@@ -127,7 +127,7 @@ export const UI_COPY = {
       stepReminderSub: 'अपना दैनिक पठन लक्ष्य और वैकल्पिक रिमाइंडर समय चुनें।',
       stepReadyTitle: 'आपकी आध्यात्मिक यात्रा तैयार है',
       stepReadySub: 'सभी 18 अध्याय पढ़ें, श्लोक स्क्रॉल करें और Ask Krishna से संवाद करें।',
-      enterApp: 'GitaScroll में प्रवेश करें',
+      enterApp: 'Sarathi में प्रवेश करें',
       next: 'आगे बढ़ें',
       back: 'पीछे',
     },
@@ -203,7 +203,7 @@ export const UI_COPY = {
       likedTab: 'पसंदीदा',
       journalTab: 'डायरी',
       settingsTab: 'सेटिंग्स',
-      premiumCardTitle: 'GitaScroll प्रीमियम',
+      premiumCardTitle: 'Sarathi प्रीमियम',
       premiumCardSub: 'विस्तृत AI संवाद, ऑडियो पाठ, सभी 5 यात्राएँ और प्रीमियम थीम।',
       upgradeCta: 'योजनाएँ देखें',
       adminTitle: 'शास्त्र आयात व सत्यापन',

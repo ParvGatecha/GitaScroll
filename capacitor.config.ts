@@ -13,7 +13,7 @@ export interface CapacitorConfig {
 
 const config: CapacitorConfig = {
   appId: 'com.gitascroll.app',
-  appName: 'GitaScroll',
+  appName: 'Sarathi',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

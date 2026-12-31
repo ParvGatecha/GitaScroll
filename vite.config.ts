@@ -21,8 +21,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'GitaScroll — Ancient Wisdom',
-          short_name: 'GitaScroll',
+          name: 'Sarathi — Living by the Gita',
+          short_name: 'Sarathi',
           description:
             'Ancient Wisdom. Modern Experience. Explore all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English with Daily Wisdom and Ask Krishna.',
           theme_color: '#0B1932',
