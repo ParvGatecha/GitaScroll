@@ -107,6 +107,28 @@ test('RAG retrieval matches English & Hindi queries and blocks hallucinated cita
   assert.equal(grounded.verifiedCitations.length, 1);
   assert.equal(grounded.verifiedCitations[0].chapterNumber, 2);
   assert.equal(grounded.verifiedCitations[0].verseNumber, 47);
+
+  // Greeting/opening mode skips fallback verse attachment when no verse is mentioned
+  const greetingGrounded = validateAndGroundCitations(
+    'Aare, aa gaya tu! Bata, kya haal hai?',
+    careerVerses,
+    corpusAsVerseData,
+    false,
+  );
+  assert.equal(greetingGrounded.verifiedCitations.length, 0);
+});
+
+test('Ask Krishna detects conversation mode and Hinglish script style for personal replies', async () => {
+  const { detectConversationMode, detectQueryScriptStyle } = await import('./ragRetrieval.ts');
+
+  assert.equal(detectConversationMode('Hi'), 'greeting');
+  assert.equal(detectConversationMode('Radhe Radhe'), 'greeting');
+  assert.equal(detectConversationMode('I have many questions'), 'opening');
+  assert.equal(detectConversationMode('What to do in life I feel lost'), 'substantive');
+
+  assert.equal(detectQueryScriptStyle('yaar bahut pareshan hoon aaj'), 'hinglish');
+  assert.equal(detectQueryScriptStyle('मैं बहुत परेशान हूँ'), 'hi');
+  assert.equal(detectQueryScriptStyle('I feel lost in life'), 'en');
 });
 
 test('Reading streak, chapter progress, and daily verse selection are deterministic', () => {

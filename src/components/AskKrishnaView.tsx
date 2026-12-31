@@ -583,6 +583,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                       </button>
                       {messages[messages.length - 1]?.id === msg.id &&
                         !loading &&
+                        msg.citedVerses.length > 0 &&
                         FOLLOW_UP_PROMPTS.map((fp) => (
                           <button
                             key={fp}
@@ -604,7 +605,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
               <div className="flex items-start">
                 <div className="rounded-3xl px-5 py-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-muted)] flex items-center gap-3">
                   <span className="w-4 h-4 rounded-full border-2 border-[#D6AD69] border-t-transparent animate-spin" />
-                  <span>Reflecting on relevant Bhagavad Gita verses...</span>
+                  <span>Listening...</span>
                 </div>
               </div>
             )}

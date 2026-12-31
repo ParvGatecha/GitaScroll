@@ -34,16 +34,45 @@ const THEME_KEYWORDS: Record<string, string[]> = {
   ],
 };
 
-export function detectQueryLanguage(query: string): 'hi' | 'en' {
+export type ConversationMode = 'greeting' | 'opening' | 'substantive';
+export type QueryScriptStyle = 'en' | 'hi' | 'hinglish';
+
+const HINGLISH_HINT_RE =
+  /\b(kya|kaise|karu|karun|mera|meri|mujhe|jeevan|shanti|krishna ji|batao|bata|samjhao|chahiye|karen|haan|nahi|yaar|bhai|dost|mann|dil|kyu|kyun|raha|rahi|bahut|thak|pareshan|zindagi|arre|aare|haal|kuch|suno|aaj|baat|samajh|lagta|lagti)\b/i;
+
+export function detectQueryScriptStyle(query: string): QueryScriptStyle {
   const devanagariMatches = query.match(/[\u0900-\u097F]/g);
   if (devanagariMatches && devanagariMatches.length >= 3) {
     return 'hi';
   }
-  const hinglishHints = /\b(kya|kaise|karu|karun|mera|meri|mujhe|jeevan|shanti|krishna ji|batao|samjhao|chahiye|karen)\b/i;
-  if (hinglishHints.test(query)) {
-    return 'hi';
+  if (HINGLISH_HINT_RE.test(query)) {
+    return 'hinglish';
   }
   return 'en';
+}
+
+export function detectQueryLanguage(query: string): 'hi' | 'en' {
+  const style = detectQueryScriptStyle(query);
+  return style === 'en' ? 'en' : 'hi';
+}
+
+const GREETING_ONLY_RE =
+  /^(?:hi+|hey+|hello+|yo+|namaste|namaskar|pranam|radhe\s*radhe|jai\s*shri\s*krishna|hare\s*krishna|good\s*(?:morning|afternoon|evening|night)|sup|hlo|hlw|kaise\s*ho|kya\s*haal(?:\s*hai)?|नमस्ते|प्रणाम|राधे\s*राधे|जय\s*श्री\s*कृष्ण|हरे\s*कृष्ण|हेलो|हाय)[\s!.,?🙏]*$/i;
+
+const OPENING_TURN_RE =
+  /^(?:i\s+have\s+(?:so\s+|a\s+lot\s+of\s+|many\s+|some\s+)?questions?|can\s+(?:i|we)\s+talk|i\s+(?:just\s+)?(?:want|need)\s+to\s+talk|are\s+you\s+there|listen\s+to\s+me|kuch\s+baat\s+karni\s+hai|baat\s+karni\s+hai|ek\s+sawal\s+hai|bohot\s+sawal\s+hai|bahut\s+sawal\s+hain|mujhe\s+kuch\s+puchna\s+hai|suno\s+na|कुछ\s+पूछना\s+है|बात\s+करनी\s+है)[\s!.,?]*$/i;
+
+/**
+ * Classifies short casual check-ins ('greeting'), conversational openers ('opening'),
+ * and deeper scripture/life questions ('substantive') so Ask Krishna adapts tone,
+ * length, and whether to attach verse citation cards.
+ */
+export function detectConversationMode(query: string): ConversationMode {
+  const clean = query.replace(/\s+/g, ' ').trim();
+  if (!clean) return 'greeting';
+  if (GREETING_ONLY_RE.test(clean)) return 'greeting';
+  if (OPENING_TURN_RE.test(clean)) return 'opening';
+  return 'substantive';
 }
 
 export function extractExplicitVerseRefs(text: string): Array<{ chapterNumber: number; verseNumber: number }> {
@@ -168,6 +197,7 @@ export function validateAndGroundCitations(
   responseText: string,
   retrievedVerses: VerseData[],
   fullCorpus: VerseData[],
+  allowFallback = true,
 ): { verifiedCitations: CitedVerse[]; invalidRefs: string[] } {
   const mentioned = extractExplicitVerseRefs(responseText);
   const corpusMap = new Map<string, VerseData>();
@@ -196,8 +226,8 @@ export function validateAndGroundCitations(
     }
   }
 
-  // Always include top retrieved verse if model referenced concept without numeric tag
-  if (verifiedMap.size === 0 && retrievedVerses.length > 0) {
+  // Only attach a fallback retrieved verse on substantive guidance turns
+  if (allowFallback && verifiedMap.size === 0 && retrievedVerses.length > 0) {
     const primary = retrievedVerses[0];
     verifiedMap.set(`${primary.chapterNumber}.${primary.verseNumber}`, toCited(primary));
   }
