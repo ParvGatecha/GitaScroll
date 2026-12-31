@@ -1,18 +1,44 @@
 // src/components/ShareCardModal.tsx
-import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Share2, X } from 'lucide-react';
+// GitaScroll Verse Sharing Studio — deterministic HTML5 Canvas rendering
+// 4 social formats × 6 editorial templates × dynamic text auto-fit (zero clipping).
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Download, Link2, MessageCircle, Share2, X } from 'lucide-react';
 import type { AppLanguage, VerseData } from '../types/gita.ts';
-import { ARTWORK_ASSETS } from '../lib/artwork.ts';
 import { trackEvent } from '../lib/analytics.ts';
+import { SITE_URL } from '../lib/seo.ts';
 
-type CardTemplate = 'midnight' | 'parchment' | 'artwork' | 'minimal';
-type CardFormat = 'story' | 'square';
+type CardTemplate =
+  | 'minimal-ivory'
+  | 'divine-gold'
+  | 'nature'
+  | 'modern-editorial'
+  | 'dark-premium'
+  | 'traditional';
+
+type CardFormat = 'ig-post' | 'ig-story' | 'wa-status' | 'pinterest';
+type ShareLangMode = 'sa-en' | 'sa-hi' | 'sa';
 
 interface ShareCardModalProps {
   verse: VerseData;
   appLanguage: AppLanguage;
   onClose: () => void;
 }
+
+const FORMAT_META: Record<CardFormat, { label: string; width: number; height: number; tag: string }> = {
+  'ig-post': { label: 'Instagram Post', width: 1080, height: 1080, tag: '1080 × 1080' },
+  'ig-story': { label: 'Instagram Story', width: 1080, height: 1920, tag: '1080 × 1920' },
+  'wa-status': { label: 'WhatsApp Status', width: 1080, height: 1920, tag: '1080 × 1920' },
+  pinterest: { label: 'Pinterest', width: 1000, height: 1500, tag: '1000 × 1500' },
+};
+
+const TEMPLATES: Array<{ id: CardTemplate; label: string; swatch: string }> = [
+  { id: 'minimal-ivory', label: 'Minimal Ivory', swatch: '#FAF7F0' },
+  { id: 'divine-gold', label: 'Divine Gold', swatch: '#F5E9C8' },
+  { id: 'nature', label: 'Nature', swatch: '#2D4F40' },
+  { id: 'modern-editorial', label: 'Modern Editorial', swatch: '#FFFFFF' },
+  { id: 'dark-premium', label: 'Dark Premium', swatch: '#0E1F18' },
+  { id: 'traditional', label: 'Traditional', swatch: '#EEDDBB' },
+];
 
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
@@ -45,17 +71,26 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [template, setTemplate] = useState<CardTemplate>('midnight');
-  const [format, setFormat] = useState<CardFormat>('story');
-  const [translationLang, setTranslationLang] = useState<'en' | 'hi'>(appLanguage);
-  const [copied, setCopied] = useState(false);
+  const [template, setTemplate] = useState<CardTemplate>('minimal-ivory');
+  const [format, setFormat] = useState<CardFormat>('ig-post');
+  const [langMode, setLangMode] = useState<ShareLangMode>(appLanguage === 'hi' ? 'sa-hi' : 'sa-en');
+  const [textScale, setTextScale] = useState<number>(100);
+  const [copiedText, setCopiedText] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const selectedTranslation =
-    verse.translations.find((t) => t.language === translationLang && t.isDefault)?.text ||
-    verse.translations.find((t) => t.language === translationLang)?.text ||
-    verse.translations[0]?.text ||
-    '';
+  const shareUrl = `${SITE_URL}/bhagavad-gita/chapter-${verse.chapterNumber}/verse-${verse.verseNumber}`;
+
+  const translationText = useMemo(() => {
+    if (langMode === 'sa') return '';
+    const targetLang = langMode === 'sa-hi' ? 'hi' : 'en';
+    return (
+      verse.translations.find((t) => t.language === targetLang && t.isDefault)?.text ||
+      verse.translations.find((t) => t.language === targetLang)?.text ||
+      verse.translations[0]?.text ||
+      ''
+    );
+  }, [verse, langMode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,362 +98,468 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = 1080;
-    const height = format === 'story' ? 1920 : 1080;
+    const { width, height } = FORMAT_META[format];
     canvas.width = width;
     canvas.height = height;
 
-    const drawCard = (bgImage?: HTMLImageElement) => {
+    const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Background
-      if (template === 'midnight') {
-        const grad = ctx.createLinearGradient(0, 0, 0, height);
-        grad.addColorStop(0, '#101B30');
-        grad.addColorStop(0.55, '#192B47');
-        grad.addColorStop(1, '#0D1627');
-        ctx.fillStyle = grad;
+      // Palette & Background per template
+      const isDark = template === 'dark-premium' || template === 'nature';
+      let accent = '#9A6F26';
+      let primary = '#1F2421';
+      let secondary = '#4A524D';
+      let muted = '#6C756F';
+
+      if (template === 'minimal-ivory') {
+        ctx.fillStyle = '#FAF7F0';
         ctx.fillRect(0, 0, width, height);
-      } else if (template === 'parchment') {
-        const grad = ctx.createLinearGradient(0, 0, width, height);
-        grad.addColorStop(0, '#F6EFE2');
-        grad.addColorStop(1, '#E8DAC2');
-        ctx.fillStyle = grad;
+        accent = '#18362B';
+      } else if (template === 'divine-gold') {
+        const g = ctx.createLinearGradient(0, 0, width, height);
+        g.addColorStop(0, '#FCF8EE');
+        g.addColorStop(0.5, '#F5E9CB');
+        g.addColorStop(1, '#EEDBAE');
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-      } else if (template === 'minimal') {
-        ctx.fillStyle = '#FAF8F4';
+        accent = '#9B6B1B';
+        primary = '#281F12';
+        secondary = '#56452B';
+        muted = '#7A6542';
+      } else if (template === 'nature') {
+        const g = ctx.createLinearGradient(0, 0, 0, height);
+        g.addColorStop(0, '#1B3A2E');
+        g.addColorStop(0.55, '#2E5644');
+        g.addColorStop(1, '#142921');
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-      } else if (template === 'artwork') {
-        ctx.fillStyle = '#101B30';
+        // Subtle serene layered hills silhouette at bottom
+        ctx.fillStyle = 'rgba(214, 173, 105, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.84);
+        ctx.quadraticCurveTo(width * 0.3, height * 0.74, width * 0.65, height * 0.82);
+        ctx.quadraticCurveTo(width * 0.85, height * 0.86, width, height * 0.79);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+        accent = '#E4C483';
+        primary = '#FAF7F0';
+        secondary = 'rgba(250, 247, 240, 0.86)';
+        muted = 'rgba(250, 247, 240, 0.64)';
+      } else if (template === 'modern-editorial') {
+        ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, width, height);
-        if (bgImage) {
-          const imgRatio = bgImage.width / bgImage.height;
-          const canvasRatio = width / height;
-          let drawW = width;
-          let drawH = height;
-          let offsetX = 0;
-          let offsetY = 0;
-          if (imgRatio > canvasRatio) {
-            drawW = height * imgRatio;
-            offsetX = -(drawW - width) / 2;
-          } else {
-            drawH = width / imgRatio;
-            offsetY = -(drawH - height) / 2;
-          }
-          ctx.drawImage(bgImage, offsetX, offsetY, drawW, drawH);
-        }
-        const scrim = ctx.createLinearGradient(0, 0, 0, height);
-        scrim.addColorStop(0, 'rgba(10, 18, 34, 0.72)');
-        scrim.addColorStop(0.5, 'rgba(16, 27, 48, 0.56)');
-        scrim.addColorStop(1, 'rgba(10, 18, 34, 0.88)');
-        ctx.fillStyle = scrim;
+        ctx.fillStyle = '#18362B';
+        ctx.fillRect(0, 0, 20, height);
+        accent = '#B35F38';
+        primary = '#1A1D1B';
+        secondary = '#464D49';
+      } else if (template === 'dark-premium') {
+        const g = ctx.createLinearGradient(0, 0, width, height);
+        g.addColorStop(0, '#0C1B15');
+        g.addColorStop(0.55, '#163026');
+        g.addColorStop(1, '#09140F');
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
+        accent = '#D6AD69';
+        primary = '#F8F3E8';
+        secondary = 'rgba(248, 243, 232, 0.84)';
+        muted = 'rgba(214, 173, 105, 0.72)';
+      } else if (template === 'traditional') {
+        const g = ctx.createLinearGradient(0, 0, 0, height);
+        g.addColorStop(0, '#F5E7C9');
+        g.addColorStop(1, '#E8D3A8');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, height);
+        accent = '#9B4624';
+        primary = '#2D1F14';
+        secondary = '#563D29';
+        muted = '#785B40';
       }
 
-      const isDark = template === 'midnight' || template === 'artwork';
-      const gold = isDark ? '#D6AD69' : '#966A22';
-      const primaryText = isDark ? '#F9F5ED' : '#231E18';
-      const secondaryText = isDark ? 'rgba(249, 245, 237, 0.82)' : 'rgba(37, 37, 37, 0.82)';
-
-      // 2. Refined architectural frame border
-      const inset = 56;
-      ctx.strokeStyle = isDark ? 'rgba(214, 173, 105, 0.35)' : 'rgba(150, 106, 34, 0.28)';
-      ctx.lineWidth = 2;
+      // Architectural frame
+      const inset = template === 'modern-editorial' ? 70 : 54;
+      ctx.strokeStyle = isDark ? 'rgba(214, 173, 105, 0.38)' : 'rgba(154, 111, 38, 0.30)';
+      ctx.lineWidth = template === 'divine-gold' || template === 'traditional' ? 3 : 1.5;
       ctx.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
+      if (template === 'divine-gold' || template === 'traditional') {
+        ctx.lineWidth = 1;
+        ctx.strokeRect(inset + 12, inset + 12, width - (inset + 12) * 2, height - (inset + 12) * 2);
+      }
 
-      // 3. Header reference
-      ctx.textAlign = 'center';
-      ctx.fillStyle = gold;
-      ctx.font = '600 28px Inter, sans-serif';
-      const topRefY = format === 'story' ? 230 : 145;
+      const padX = template === 'modern-editorial' ? 116 : 110;
+      const contentWidth = width - padX * 2;
+      const alignLeft = template === 'modern-editorial';
+      ctx.textAlign = alignLeft ? 'left' : 'center';
+      const anchorX = alignLeft ? padX : width / 2;
+
+      // Header reference
+      const topY = height > 1400 ? 180 : 140;
+      ctx.fillStyle = accent;
+      ctx.font = `600 ${Math.round(width * 0.024)}px Inter, sans-serif`;
       ctx.fillText(
         `BHAGAVAD GITA  ·  CHAPTER ${verse.chapterNumber}  ·  VERSE ${verse.verseNumber}`,
-        width / 2,
-        topRefY,
+        anchorX,
+        topY,
       );
 
-      // Subtle hairline rule
-      ctx.fillStyle = gold;
-      ctx.fillRect(width / 2 - 48, topRefY + 32, 96, 2);
+      // Subtle rule
+      ctx.fillStyle = accent;
+      if (alignLeft) {
+        ctx.fillRect(anchorX, topY + 28, 84, 3);
+      } else {
+        ctx.fillRect(width / 2 - 42, topY + 28, 84, 2);
+      }
 
-      // 4. Sanskrit Shloka
-      ctx.fillStyle = primaryText;
-      const sanskritSize = format === 'story' ? 50 : 40;
+      // Auto-fit body text to prevent overflow/clipping at any scale & verse length
+      const availableTop = topY + (height > 1400 ? 120 : 95);
+      const footerY = height - (height > 1400 ? 130 : 105);
+      const maxContentH = footerY - availableTop - 60;
+
+      let scale = textScale / 100;
+      let sanskritSize = Math.round((height > 1400 ? 50 : 42) * scale);
+      let transSize = Math.round((height > 1400 ? 32 : 27) * scale);
+      let sanskritLines: string[] = [];
+      let transLines: string[] = [];
+      let totalH = 0;
+
+      for (let attempt = 0; attempt < 10; attempt++) {
+        ctx.font = `600 ${sanskritSize}px "Noto Serif Devanagari", Georgia, serif`;
+        sanskritLines = wrapCanvasText(ctx, verse.sanskrit, contentWidth);
+
+        if (translationText) {
+          ctx.font =
+            langMode === 'sa-hi'
+              ? `400 ${transSize}px "Noto Sans Devanagari", sans-serif`
+              : `400 ${transSize}px "Playfair Display", Georgia, serif`;
+          transLines = wrapCanvasText(ctx, translationText, contentWidth);
+        } else {
+          transLines = [];
+        }
+
+        const sanskritH = sanskritLines.length * sanskritSize * 1.68;
+        const gap = transLines.length > 0 ? 58 : 0;
+        const transH = transLines.length * transSize * 1.56;
+        totalH = sanskritH + gap + transH;
+        if (totalH <= maxContentH || sanskritSize <= 22) break;
+        scale *= 0.88;
+        sanskritSize = Math.max(22, Math.round(sanskritSize * 0.88));
+        transSize = Math.max(18, Math.round(transSize * 0.88));
+      }
+
+      let cursorY = availableTop + Math.max(0, (maxContentH - totalH) / 2) + sanskritSize * 0.8;
+
+      ctx.fillStyle = primary;
       ctx.font = `600 ${sanskritSize}px "Noto Serif Devanagari", Georgia, serif`;
-      const sanskritLines = wrapCanvasText(ctx, verse.sanskrit, width - 210);
-      let cursorY = format === 'story' ? 430 : 275;
-      const sanskritLineHeight = sanskritSize * 1.6;
       for (const line of sanskritLines) {
-        ctx.fillText(line, width / 2, cursorY);
-        cursorY += sanskritLineHeight;
+        ctx.fillText(line, anchorX, cursorY);
+        cursorY += sanskritSize * 1.68;
       }
 
-      // 5. Transliteration
-      cursorY += 18;
-      ctx.fillStyle = gold;
-      ctx.font = `italic 500 ${format === 'story' ? 30 : 25}px "Playfair Display", Georgia, serif`;
-      const transLines = wrapCanvasText(ctx, verse.transliteration, width - 220);
-      for (const line of transLines.slice(0, 3)) {
-        ctx.fillText(line, width / 2, cursorY);
-        cursorY += format === 'story' ? 44 : 36;
+      if (transLines.length > 0) {
+        cursorY += 20;
+        ctx.fillStyle = accent;
+        if (alignLeft) {
+          ctx.fillRect(anchorX, cursorY - 6, 48, 2);
+        } else {
+          ctx.fillRect(width / 2 - 24, cursorY - 6, 48, 2);
+        }
+        cursorY += 36;
+
+        ctx.fillStyle = secondary;
+        ctx.font =
+          langMode === 'sa-hi'
+            ? `400 ${transSize}px "Noto Sans Devanagari", sans-serif`
+            : `400 ${transSize}px "Playfair Display", Georgia, serif`;
+        for (const line of transLines) {
+          ctx.fillText(line, anchorX, cursorY);
+          cursorY += transSize * 1.56;
+        }
       }
 
-      // 6. Selected Translation
-      cursorY += format === 'story' ? 58 : 34;
-      ctx.fillStyle = secondaryText;
-      const bodySize = format === 'story' ? 38 : 31;
-      ctx.font =
-        translationLang === 'hi'
-          ? `500 ${bodySize}px "Noto Sans Devanagari", sans-serif`
-          : `400 ${bodySize}px "Playfair Display", Georgia, serif`;
-      const bodyLines = wrapCanvasText(ctx, `“${selectedTranslation}”`, width - 220);
-      const maxBodyLines = format === 'story' ? 8 : 5;
-      for (const line of bodyLines.slice(0, maxBodyLines)) {
-        ctx.fillText(line, width / 2, cursorY);
-        cursorY += bodySize * 1.5;
-      }
-
-      // 7. Subtle GitaScroll watermark footer
-      const footerY = height - (format === 'story' ? 140 : 105);
-      ctx.fillStyle = gold;
-      ctx.font = '600 30px "Playfair Display", Georgia, serif';
+      // Branding Footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accent;
+      ctx.font = '600 26px "Playfair Display", Georgia, serif';
       ctx.fillText('GitaScroll', width / 2, footerY);
-      ctx.fillStyle = isDark ? 'rgba(249, 245, 237, 0.56)' : 'rgba(37, 37, 37, 0.56)';
-      ctx.font = '400 22px Inter, sans-serif';
-      ctx.fillText('Ancient Wisdom. Modern Life.', width / 2, footerY + 38);
+      ctx.fillStyle = muted;
+      ctx.font = '400 20px Inter, sans-serif';
+      ctx.fillText('gitascroll.amplify.app  ·  Ancient Wisdom. Modern Experience.', width / 2, footerY + 34);
     };
 
-    if (template === 'artwork') {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => drawCard(img);
-      img.onerror = () => drawCard();
-      img.src = ARTWORK_ASSETS[verse.artworkKey].src;
-    } else {
-      drawCard();
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(draw);
     }
-  }, [verse, template, format, translationLang, selectedTranslation]);
+    draw();
+  }, [verse, template, format, langMode, textScale, translationText]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `GitaScroll-${verse.chapterNumber}-${verse.verseNumber}-${format}.png`;
+    link.download = `GitaScroll-${verse.chapterNumber}.${verse.verseNumber}-${format}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    trackEvent('share_card_downloaded', {
-      chapter: verse.chapterNumber,
-      verse: verse.verseNumber,
+    trackEvent('verse_shared', {
+      method: 'download',
       template,
       format,
+      verse: `${verse.chapterNumber}:${verse.verseNumber}`,
     });
-    setStatusMessage('Card downloaded as PNG.');
+    setStatusMessage('High-resolution image downloaded.');
   };
 
   const handleNativeShare = async () => {
     const canvas = canvasRef.current;
-    const shareText = `Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\n\n${verse.sanskrit}\n\n${selectedTranslation}\n\n— Shared via GitaScroll`;
-
-    if (canvas && navigator.share) {
+    if (!canvas) return;
+    const shareText = `${verse.sanskrit}\n\n${translationText}\n— Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\n${shareUrl}`;
+    if (navigator.share) {
       try {
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob((b) => resolve(b), 'image/png'),
-        );
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
         if (blob) {
-          const file = new File(
-            [blob],
-            `GitaScroll-${verse.chapterNumber}-${verse.verseNumber}.png`,
-            { type: 'image/png' },
-          );
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: `Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}`,
-              text: shareText,
-              files: [file],
-            });
-            trackEvent('share_card_native', { chapter: verse.chapterNumber, verse: verse.verseNumber });
+          const file = new File([blob], `GitaScroll-${verse.chapterNumber}.${verse.verseNumber}.png`, {
+            type: 'image/png',
+          });
+          if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ files: [file], title: `BG ${verse.chapterNumber}.${verse.verseNumber}`, text: shareText });
+            trackEvent('verse_shared', { method: 'native_image', verse: `${verse.chapterNumber}:${verse.verseNumber}` });
             return;
           }
         }
-        await navigator.share({
-          title: `Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}`,
-          text: shareText,
-        });
+        await navigator.share({ title: `Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}`, text: shareText, url: shareUrl });
+        trackEvent('verse_shared', { method: 'native_link', verse: `${verse.chapterNumber}:${verse.verseNumber}` });
         return;
       } catch {
-        // User cancelled or share unsupported; fall back to copy
+        // User cancelled or unsupported
       }
     }
+    handleDownload();
+  };
 
+  const handleWhatsAppShare = () => {
+    const msg = `${verse.sanskrit}\n\n${translationText}\n— Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\n${shareUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    trackEvent('verse_shared', { method: 'whatsapp', verse: `${verse.chapterNumber}:${verse.verseNumber}` });
+  };
+
+  const handleCopyText = async () => {
+    const text = `${verse.sanskrit}\n\n${translationText}\n\n— Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\n${shareUrl}`;
     try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      setStatusMessage('Verse text copied for WhatsApp or Instagram.');
-      setTimeout(() => setCopied(false), 2500);
+      await navigator.clipboard.writeText(text);
+      setCopiedText(true);
+      trackEvent('verse_shared', { method: 'copy_text', verse: `${verse.chapterNumber}:${verse.verseNumber}` });
+      window.setTimeout(() => setCopiedText(false), 2000);
     } catch {
-      setStatusMessage('Use Download PNG to save and share this card.');
+      setStatusMessage('Clipboard permission denied.');
     }
   };
 
-  const templates: Array<{ id: CardTemplate; label: string }> = [
-    { id: 'midnight', label: 'Midnight & Gold' },
-    { id: 'artwork', label: 'Devotional Art' },
-    { id: 'parchment', label: 'Warm Parchment' },
-    { id: 'minimal', label: 'Minimal Print' },
-  ];
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      trackEvent('verse_shared', { method: 'copy_link', verse: `${verse.chapterNumber}:${verse.verseNumber}` });
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setStatusMessage('Clipboard permission denied.');
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Share verse card studio"
+      aria-label="Verse Sharing Studio"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5"
     >
-      <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
+      <div className="w-full max-w-5xl max-h-[94vh] overflow-y-auto rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] shadow-2xl">
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <div>
-            <h2 className="font-display text-lg font-semibold">Share Verse Card</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Chapter {verse.chapterNumber} · Verse {verse.verseNumber} · Instagram, WhatsApp &amp; Stories
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-gold)]">
+              Verse Sharing Studio
             </p>
+            <h2 className="font-display text-xl font-semibold">
+              Bhagavad Gita {verse.chapterNumber}.{verse.verseNumber}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close share card modal"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-[var(--bg-surface-elevated)] transition-colors"
+            aria-label="Close sharing studio"
+            className="h-10 w-10 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center hover:bg-[var(--bg-surface-elevated)]"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
-          {/* Live Canvas Preview */}
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-[#0B1221] p-4">
-            <canvas
-              ref={canvasRef}
-              className={`rounded-xl shadow-xl object-contain ${
-                format === 'story' ? 'max-h-[420px] w-auto' : 'max-h-[340px] w-auto'
-              }`}
-            />
+        <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Deterministic Live Canvas Preview */}
+          <div className="lg:col-span-6 flex flex-col items-center gap-3">
+            <div className="w-full max-h-[60vh] flex items-center justify-center bg-[var(--bg-hero-tint)] rounded-xl p-4 border border-[var(--border-subtle)]">
+              <canvas
+                ref={canvasRef}
+                className="max-h-[54vh] max-w-full w-auto h-auto rounded-lg shadow-lg"
+              />
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Exact preview · downloads at {FORMAT_META[format].tag} PNG
+            </p>
           </div>
 
-          {/* Template & Format Controls */}
-          <div className="flex flex-col justify-between gap-5">
-            <div className="space-y-5">
-              <div>
-                <p className="text-xs font-medium text-[var(--text-muted)] mb-2">Visual Template</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {templates.map((t) => (
+          {/* Controls */}
+          <div className="lg:col-span-6 space-y-5">
+            {/* Format */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                Image Format
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {(Object.keys(FORMAT_META) as CardFormat[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFormat(key)}
+                    className={`px-3 py-2.5 rounded-lg border text-left transition-colors ${
+                      format === key
+                        ? 'border-[var(--brand-forest)] bg-[var(--brand-forest-soft)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold">{FORMAT_META[key].label}</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{FORMAT_META[key].tag}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 6 Templates */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                Template
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {TEMPLATES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTemplate(t.id)}
+                    className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition-colors ${
+                      template === t.id
+                        ? 'border-[var(--brand-forest)] bg-[var(--brand-forest-soft)] text-[var(--text-primary)] font-semibold'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]'
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                      style={{ backgroundColor: t.swatch }}
+                    />
+                    <span className="truncate">{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Language + Text size */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                  Language
+                </p>
+                <div className="flex gap-1.5">
+                  {[
+                    { id: 'sa-en' as ShareLangMode, label: 'EN' },
+                    { id: 'sa-hi' as ShareLangMode, label: 'HI' },
+                    { id: 'sa' as ShareLangMode, label: 'SA' },
+                  ].map((m) => (
                     <button
-                      key={t.id}
+                      key={m.id}
                       type="button"
-                      onClick={() => setTemplate(t.id)}
-                      className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors text-left ${
-                        template === t.id
-                          ? 'border-[#D6AD69] bg-[#D6AD69]/15 text-[var(--text-primary)]'
-                          : 'border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
+                      onClick={() => setLangMode(m.id)}
+                      className={`flex-1 h-9 rounded-lg border text-xs font-semibold ${
+                        langMode === m.id
+                          ? 'bg-[var(--brand-forest)] text-[#FAF7F0] border-[var(--brand-forest)]'
+                          : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                       }`}
                     >
-                      {t.label}
+                      {m.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div>
-                <p className="text-xs font-medium text-[var(--text-muted)] mb-2">Aspect Format</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormat('story')}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                      format === 'story'
-                        ? 'border-[#D6AD69] bg-[#D6AD69]/15 text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Story / Status (9:16)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormat('square')}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                      format === 'square'
-                        ? 'border-[#D6AD69] bg-[#D6AD69]/15 text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Post / Square (1:1)
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-[var(--text-muted)] mb-2">Translation Language</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTranslationLang('en')}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                      translationLang === 'en'
-                        ? 'border-[#D6AD69] bg-[#D6AD69]/15 text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    English
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTranslationLang('hi')}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors font-hindi ${
-                      translationLang === 'hi'
-                        ? 'border-[#D6AD69] bg-[#D6AD69]/15 text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    हिंदी
-                  </button>
-                </div>
+              <div className="space-y-2">
+                <label
+                  htmlFor="share-text-size"
+                  className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)] flex justify-between"
+                >
+                  <span>Text Size</span>
+                  <span className="tabular-nums">{textScale}%</span>
+                </label>
+                <input
+                  id="share-text-size"
+                  type="range"
+                  min={75}
+                  max={125}
+                  step={5}
+                  value={textScale}
+                  onChange={(e) => setTextScale(Number(e.target.value))}
+                  className="w-full accent-[var(--brand-forest)]"
+                />
               </div>
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-              {statusMessage && (
-                <p className="text-xs text-[var(--accent-gold)] font-medium">{statusMessage}</p>
-              )}
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleDownload}
-                  className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#D6AD69] text-[#101B30] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#e1bc7d] transition-colors whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4" />
-                  Download PNG
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNativeShare}
-                  className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 hover:border-[#D6AD69]/60 transition-colors whitespace-nowrap"
-                >
-                  {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Share2 className="w-4 h-4" />}
-                  {copied ? 'Copied Text' : 'Share Now'}
-                </button>
-              </div>
+            {statusMessage && (
+              <p className="text-xs text-[var(--brand-forest)] bg-[var(--brand-forest-soft)] px-3 py-2 rounded-lg">
+                {statusMessage}
+              </p>
+            )}
+
+            {/* Primary Actions */}
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(
-                    `Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\n${verse.sanskrit}\n${selectedTranslation}`,
-                  );
-                  setCopied(true);
-                  setStatusMessage('Verse copied to clipboard.');
-                  setTimeout(() => setCopied(false), 2000);
-                }}
-                className="w-full min-h-[40px] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors"
+                onClick={handleDownload}
+                className="h-11 px-4 rounded-lg bg-[var(--brand-forest)] text-[#FAF7F0] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--brand-forest-hover)] transition-colors"
               >
-                <Copy className="w-3.5 h-3.5" />
-                Copy verse text only
+                <Download className="w-4 h-4" />
+                Download PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="h-11 px-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-sm font-semibold flex items-center justify-center gap-2 hover:border-[var(--accent-gold)] transition-colors"
+              >
+                <Share2 className="w-4 h-4" />
+                Share Image
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={handleWhatsAppShare}
+                className="h-10 px-3 rounded-lg border border-[var(--border-subtle)] text-xs font-medium flex items-center justify-center gap-1.5 hover:border-emerald-600"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyText()}
+                className="h-10 px-3 rounded-lg border border-[var(--border-subtle)] text-xs font-medium flex items-center justify-center gap-1.5 hover:border-[var(--accent-gold)]"
+              >
+                {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedText ? 'Copied' : 'Copy Text'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyLink()}
+                className="h-10 px-3 rounded-lg border border-[var(--border-subtle)] text-xs font-medium flex items-center justify-center gap-1.5 hover:border-[var(--accent-gold)]"
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link2 className="w-3.5 h-3.5" />}
+                {copiedLink ? 'Copied' : 'Copy Link'}
               </button>
             </div>
           </div>

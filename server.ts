@@ -29,6 +29,7 @@ import {
   toggleBookmarkDb,
   toggleJourneyDayDb,
   toggleLikeDb,
+  updateJournalDb,
   updateProfilePreferencesDb,
   upsertSubscriptionByFirebaseUidDb,
 } from './src/db/repository.ts';
@@ -527,6 +528,35 @@ app.post('/api/journals', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Journal create API error:', error);
     res.status(500).json({ error: 'Failed to save journal entry.' });
+  }
+});
+
+app.put('/api/journals/:id', requireAuth, async (req: AuthRequest, res) => {
+  const id = String(req.params.id ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    res.status(400).json({ error: 'Invalid journal entry identifier.' });
+    return;
+  }
+  const parsed = journalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please provide a title and reflection note.' });
+    return;
+  }
+  try {
+    const profile = await getOrCreateProfile(
+      req.user!.uid,
+      req.user!.email ?? `${req.user!.uid}@gitascroll.local`,
+      req.user!.name,
+    );
+    const entry = await updateJournalDb(profile.id, id, parsed.data);
+    if (!entry) {
+      res.status(404).json({ error: 'Reflection not found.' });
+      return;
+    }
+    res.json({ entry });
+  } catch (error) {
+    console.error('Journal update API error:', error);
+    res.status(500).json({ error: 'Failed to update reflection.' });
   }
 });
 

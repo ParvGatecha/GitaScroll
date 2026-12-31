@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Check,
+  Copy,
   History,
   MessageCircle,
   Phone,
@@ -35,6 +37,88 @@ interface AskKrishnaViewProps {
   onOpenPaywall: () => void;
   onConversationsUpdated: (conversations: ChatConversation[], usedToday: number) => void;
 }
+
+const ASK_CATEGORIES: Array<{ id: string; label: string; prompts: string[] }> = [
+  {
+    id: 'career',
+    label: 'Career & Purpose',
+    prompts: [
+      'How do I discover my purpose?',
+      'How should I handle career uncertainty?',
+      'How do I work without worrying about results?',
+      'What does the Gita teach about success?',
+    ],
+  },
+  {
+    id: 'relationships',
+    label: 'Relationships',
+    prompts: [
+      'How should I deal with expectations in relationships?',
+      'How do I forgive someone who hurt me?',
+      'How can I love without becoming overly attached?',
+    ],
+  },
+  {
+    id: 'overthinking',
+    label: 'Fear & Overthinking',
+    prompts: [
+      'How do I stop overthinking and calm a restless mind?',
+      'What does Krishna teach about overcoming fear?',
+      'How do I stop worrying about the future?',
+    ],
+  },
+  {
+    id: 'karma',
+    label: 'Karma & Actions',
+    prompts: [
+      'What is the true meaning of Karma Yoga?',
+      'Why should I perform my duties without expecting results?',
+      'How do I make the right decision in a dilemma?',
+    ],
+  },
+  {
+    id: 'discipline',
+    label: 'Discipline & Focus',
+    prompts: [
+      'How can I build daily self-discipline?',
+      'How do I control distraction and stay focused?',
+      'What does the Gita say about consistent practice (abhyasa)?',
+    ],
+  },
+  {
+    id: 'peace',
+    label: 'Peace & Detachment',
+    prompts: [
+      'How can I stay peaceful during stressful days?',
+      'What does true detachment (vairagya) look like?',
+      'How do I practice equanimity in ups and downs?',
+    ],
+  },
+  {
+    id: 'self',
+    label: 'Self-Discovery',
+    prompts: [
+      'Who am I beyond my achievements and roles?',
+      'How do I develop inner confidence and self-mastery?',
+      'What are the three gunas and how do they shape my mind?',
+    ],
+  },
+  {
+    id: 'failure',
+    label: 'Handling Failure',
+    prompts: [
+      'How should I deal with failure without losing hope?',
+      'How do I bounce back after a major setback?',
+      'Why does the Gita value effort over outcome?',
+    ],
+  },
+];
+
+const FOLLOW_UP_PROMPTS = [
+  'Give me a practical step I can apply today.',
+  'Which other verse supports this teaching?',
+  'Explain this in simpler everyday language.',
+];
 
 const SUGGESTED_QUESTIONS: Record<AppLanguage, string[]> = {
   en: [
@@ -82,6 +166,8 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
   const [showHistoryMobile, setShowHistoryMobile] = useState(false);
   const [contextVerse, setContextVerse] = useState<VerseData | null>(null);
   const [liveCallOpen, setLiveCallOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('career');
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -353,32 +439,56 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
             {messages.length === 0 ? (
               <div className="py-1 sm:py-3 space-y-5">
                 <div className="text-center space-y-2 max-w-lg mx-auto">
-                  <div className="w-10 h-10 rounded-2xl bg-[#D6AD69]/15 text-[var(--accent-gold)] flex items-center justify-center mx-auto">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--brand-forest-soft)] text-[var(--brand-forest)] flex items-center justify-center mx-auto">
                     <Sparkles className="w-5 h-5" />
                   </div>
-                  <h2 className="font-display text-xl sm:text-2xl font-semibold text-balance">
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-balance">
                     {appLanguage === 'hi'
                       ? 'आज आपके मन में क्या चल रहा है?'
-                      : 'What is weighing on your mind today?'}
+                      : "What's on your mind today?"}
                   </h2>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                     {appLanguage === 'hi'
-                      ? 'हिंदी या अंग्रेज़ी में प्रश्न पूछें। प्रत्येक उत्तर भगवद्गीता के सत्यापित श्लोकों पर आधारित होता है।'
-                      : 'Ask in English or Hindi. Every response retrieves verified Bhagavad Gita verses and clearly separates scripture from practical reflection.'}
+                      ? 'एक विषय चुनें या हिंदी/अंग्रेज़ी में प्रश्न पूछें। प्रत्येक उत्तर सत्यापित गीता श्लोकों पर आधारित होता है।'
+                      : 'Explore life’s questions through the timeless wisdom of the Bhagavad Gita.'}
                   </p>
+                </div>
+
+                {/* 8 Interactive Life Categories */}
+                <div className="flex flex-wrap justify-center gap-2">
+                  {ASK_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        selectedCategory === cat.id
+                          ? 'bg-[var(--brand-forest)] text-[#FAF7F0] border-[var(--brand-forest)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--accent-gold)]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="space-y-2.5">
                   <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--accent-gold)] text-center">
-                    {copy.ask.suggestedTitle.toUpperCase()}
+                    {appLanguage === 'hi'
+                      ? copy.ask.suggestedTitle.toUpperCase()
+                      : (ASK_CATEGORIES.find((c) => c.id === selectedCategory)?.label ?? 'SUGGESTED').toUpperCase()}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {SUGGESTED_QUESTIONS[appLanguage].slice(0, 6).map((q, idx) => (
+                    {(appLanguage === 'hi'
+                      ? SUGGESTED_QUESTIONS.hi.slice(0, 4)
+                      : ASK_CATEGORIES.find((c) => c.id === selectedCategory)?.prompts ??
+                        SUGGESTED_QUESTIONS.en.slice(0, 4)
+                    ).map((q) => (
                       <button
                         key={q}
                         type="button"
                         onClick={() => void sendQuestion(q)}
-                        className={`${idx >= 4 ? 'hidden sm:block' : ''} min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#D6AD69]/60 text-left text-xs sm:text-sm text-[var(--text-primary)] transition-colors`}
+                        className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-left text-xs sm:text-sm text-[var(--text-primary)] transition-colors"
                       >
                         {q}
                       </button>
@@ -449,6 +559,40 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                           </p>
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {/* Assistant copy & follow-up actions */}
+                  {msg.role === 'assistant' && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 max-w-[90%] sm:max-w-[82%]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const citeText = msg.citedVerses
+                            .map((cv) => `BG ${cv.chapterNumber}.${cv.verseNumber}`)
+                            .join(', ');
+                          const shareable = `${msg.content}${citeText ? `\n\nReferenced: ${citeText}` : ''}\n— Reflection via GitaScroll (https://gitascroll.amplify.app/ask-krishna)`;
+                          void navigator.clipboard?.writeText(shareable);
+                          setCopiedMsgId(msg.id);
+                          window.setTimeout(() => setCopiedMsgId(null), 2000);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                      >
+                        {copiedMsgId === msg.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                        {copiedMsgId === msg.id ? 'Copied insight' : 'Copy insight'}
+                      </button>
+                      {messages[messages.length - 1]?.id === msg.id &&
+                        !loading &&
+                        FOLLOW_UP_PROMPTS.map((fp) => (
+                          <button
+                            key={fp}
+                            type="button"
+                            onClick={() => void sendQuestion(fp)}
+                            className="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--brand-forest)] hover:text-[var(--brand-forest)]"
+                          >
+                            {fp}
+                          </button>
+                        ))}
                     </div>
                   )}
                 </div>

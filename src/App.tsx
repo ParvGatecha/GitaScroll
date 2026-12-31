@@ -747,6 +747,46 @@ export default function App() {
     [showToast],
   );
 
+  const handleEditJournal = useCallback(
+    async (
+      id: string,
+      entry: { title: string; content: string; mood: string; verseRef?: string },
+    ) => {
+      setLibrary((prev) => ({
+        ...prev,
+        journals: prev.journals.map((j) =>
+          j.id === id
+            ? {
+                ...j,
+                title: entry.title,
+                content: entry.content,
+                mood: entry.mood,
+                verseRef: entry.verseRef ?? null,
+              }
+            : j,
+        ),
+      }));
+      if (user && !id.startsWith('local-')) {
+        try {
+          const res = await authFetch(`/api/journals/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry),
+          });
+          if (!res.ok) {
+            showToast('Updated locally; cloud sync will retry later.');
+            return;
+          }
+        } catch {
+          showToast('Updated locally; cloud sync unavailable.');
+          return;
+        }
+      }
+      showToast('Reflection updated.');
+    },
+    [user, showToast],
+  );
+
   const handleDeleteJournal = useCallback(
     async (id: string) => {
       setLibrary((prev) => ({
@@ -1183,6 +1223,7 @@ export default function App() {
             onOpenVerseInReader={handleOpenInReader}
             onShareVerse={(v) => setShareModalVerse(v)}
             onAddJournal={handleAddJournal}
+            onEditJournal={handleEditJournal}
             onDeleteJournal={handleDeleteJournal}
             onOpenPaywall={() => setShowPaywall(true)}
             onOpenAdminImport={() => setShowAdminImport(true)}

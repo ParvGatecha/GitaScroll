@@ -24,7 +24,12 @@ import type {
   VerseData,
 } from '../types/gita.ts';
 import { getCopy } from '../lib/i18n.ts';
-import { calculateReadingStreak } from '../utils/readingStats.ts';
+import {
+  buildWeeklySummary,
+  calculateLongestStreak,
+  calculateReadingStreak,
+  recommendRelatedVerses,
+} from '../utils/readingStats.ts';
 import { AUDIO_LANGUAGE_OPTIONS, AUDIO_VOICE_OPTIONS } from '../utils/audioScript.ts';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 
@@ -46,6 +51,7 @@ interface ProfileViewProps {
   onOpenVerseInReader: (chapterNumber: number, verseNumber: number) => void;
   onShareVerse: (v: VerseData) => void;
   onAddJournal: (entry: { title: string; content: string; mood: string; verseRef?: string }) => Promise<void>;
+  onEditJournal?: (id: string, entry: { title: string; content: string; mood: string; verseRef?: string }) => Promise<void>;
   onDeleteJournal: (id: string) => Promise<void>;
   onOpenPaywall: () => void;
   onOpenAdminImport: () => void;
@@ -68,6 +74,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenVerseInReader,
   onShareVerse,
   onAddJournal,
+  onEditJournal,
   onDeleteJournal,
   onOpenPaywall,
   onOpenAdminImport,
@@ -81,10 +88,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [journalVerseRef, setJournalVerseRef] = useState('');
   const [journalError, setJournalError] = useState<string | null>(null);
   const [savingJournal, setSavingJournal] = useState(false);
+  const [editingJournalId, setEditingJournalId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [notifStatus, setNotifStatus] = useState<string | null>(null);
 
   const streak = calculateReadingStreak(readingDates);
+  const longestStreak = calculateLongestStreak(readingDates);
+  const weekly = buildWeeklySummary(readVerses, readingDates);
+  const recommendations = recommendRelatedVerses(
+    verses,
+    bookmarks,
+    readVerses,
+    preferences.interests,
+    3,
+  );
+  const overallCompletionPct =
+    verses.length > 0 ? Math.min(100, Math.round((new Set(readVerses).size / verses.length) * 100)) : 0;
 
   const verseByKey = new Map(verses.map((v) => [`${v.chapterNumber}:${v.verseNumber}`, v]));
   const savedVerseList = bookmarks.map((k) => verseByKey.get(k)).filter(Boolean) as VerseData[];
@@ -205,36 +226,71 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </section>
 
-        {/* Weekly Reading Rhythm (calm, non-gamified) */}
-        <section className="rounded-xl p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-semibold">This Week’s Reading Rhythm</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Quiet consistency matters more than speed. Aim for {preferences.dailyGoal} verses a day.
-            </p>
+        {/* Weekly Reading Rhythm & Personal Reflection Summary (My Journey) */}
+        <section className="rounded-xl p-5 sm:p-6 bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-display text-lg font-semibold">My Journey · Weekly Reflection</h2>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                {weekly.message}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {weekly.chaptersExplored} / 18 chapters explored · {overallCompletionPct}% of 701 verses · Longest streak: {longestStreak} {longestStreak === 1 ? 'day' : 'days'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {Array.from({ length: 7 }, (_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() - (6 - i));
+                const iso = d.toISOString().slice(0, 10);
+                const label = d.toLocaleDateString('en-US', { weekday: 'narrow' });
+                const active = readingDates.includes(iso);
+                return (
+                  <div key={iso} className="flex flex-col items-center gap-1" title={`${iso}${active ? ' · read' : ''}`}>
+                    <span
+                      className={`w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-semibold ${
+                        active
+                          ? 'bg-[var(--brand-forest)] border-[var(--brand-forest)] text-[#FAF7F0]'
+                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = new Date();
-              d.setDate(d.getDate() - (6 - i));
-              const iso = d.toISOString().slice(0, 10);
-              const label = d.toLocaleDateString('en-US', { weekday: 'narrow' });
-              const active = readingDates.includes(iso);
-              return (
-                <div key={iso} className="flex flex-col items-center gap-1" title={`${iso}${active ? ' · read' : ''}`}>
-                  <span
-                    className={`w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-semibold ${
-                      active
-                        ? 'bg-[var(--brand-forest)] border-[var(--brand-forest)] text-[#FAF7F0]'
-                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                    }`}
+
+          {recommendations.verses.length > 0 && (
+            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--accent-gold)]">
+                  Recommended For You
+                </h3>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {recommendations.reason}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {recommendations.verses.map((rv) => (
+                  <button
+                    key={`${rv.chapterNumber}:${rv.verseNumber}`}
+                    type="button"
+                    onClick={() => onOpenVerseInReader(rv.chapterNumber, rv.verseNumber)}
+                    className="text-left rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 hover:border-[var(--accent-gold)] transition-colors space-y-1"
                   >
-                    {label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                    <p className="text-[11px] font-semibold text-[var(--accent-saffron)]">
+                      BG {rv.chapterNumber}.{rv.verseNumber}
+                    </p>
+                    <p className="text-xs text-[var(--text-primary)] line-clamp-2 leading-relaxed">
+                      {rv.translations.find((t) => t.language === 'en')?.text ?? rv.sanskrit}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Install on Phone (PWA) Card — automatically hides once installed as standalone app */}
@@ -511,18 +567,76 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           {new Date(entry.createdAt).toLocaleDateString()}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteJournal(entry.id)}
-                        aria-label={`Delete reflection "${entry.title}"`}
-                        className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[#C8795B] hover:bg-[var(--bg-surface-elevated)]"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {onEditJournal && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingJournalId(entry.id);
+                              setEditTitle(entry.title);
+                              setEditContent(entry.content);
+                            }}
+                            aria-label={`Edit reflection "${entry.title}"`}
+                            className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--brand-forest)] hover:bg-[var(--bg-surface-elevated)]"
+                          >
+                            <PenLine className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteJournal(entry.id)}
+                          aria-label={`Delete reflection "${entry.title}"`}
+                          className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[#C8795B] hover:bg-[var(--bg-surface-elevated)]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
-                      {entry.content}
-                    </p>
+                    {editingJournalId === entry.id ? (
+                      <div className="space-y-2.5 pt-1">
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-sm"
+                        />
+                        <textarea
+                          rows={3}
+                          value={editContent}
+                          onChange={(e) => setEditContent(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-sm"
+                        />
+                        <div className="flex gap-2 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setEditingJournalId(null)}
+                            className="h-9 px-3 rounded-lg border border-[var(--border-subtle)] text-xs"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!onEditJournal || !editTitle.trim() || !editContent.trim()) return;
+                              await onEditJournal(entry.id, {
+                                title: editTitle.trim(),
+                                content: editContent.trim(),
+                                mood: entry.mood,
+                                verseRef: entry.verseRef ?? undefined,
+                              });
+                              setEditingJournalId(null);
+                            }}
+                            className="h-9 px-4 rounded-lg bg-[var(--brand-forest)] text-[#FAF7F0] text-xs font-semibold"
+                          >
+                            Save Changes
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
+                        {entry.content}
+                      </p>
+                    )}
                   </article>
                 ))
               )}

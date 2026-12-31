@@ -393,6 +393,47 @@ test('Gemini quota detector recognizes 429 rate-limit messages and parses retry 
   assert.equal(silence500ms[silence500ms.byteLength - 1], 0);
 });
 
+test('Phase 2 longest streak, weekly summary, and explainable verse recommendations', async () => {
+  const { buildWeeklySummary, calculateLongestStreak, recommendRelatedVerses } = await import(
+    './readingStats.ts'
+  );
+
+  const longest = calculateLongestStreak([
+    '2026-12-01',
+    '2026-12-02',
+    '2026-12-03',
+    '2026-12-04',
+    '2026-12-10',
+    '2026-12-11',
+  ]);
+  assert.equal(longest, 4);
+
+  const summary = buildWeeklySummary(
+    ['1:1', '1:2', '2:47', '3:19'],
+    ['2026-12-30', '2026-12-31'],
+    new Date('2026-12-31T12:00:00Z'),
+  );
+  assert.equal(summary.totalVersesRead, 4);
+  assert.equal(summary.chaptersExplored, 3);
+  assert.equal(summary.activeDaysThisWeek, 2);
+  assert.match(summary.message, /4 verses across 3 chapters/i);
+
+  const recs = recommendRelatedVerses(
+    [
+      { chapterNumber: 2, verseNumber: 47, topics: ['karma', 'duty'] },
+      { chapterNumber: 3, verseNumber: 19, topics: ['karma', 'detachment'] },
+      { chapterNumber: 6, verseNumber: 35, topics: ['mind', 'peace'] },
+    ],
+    ['2:47'],
+    [],
+    ['peace'],
+    2,
+  );
+  assert.equal(recs.verses.length, 2);
+  assert.equal(recs.verses[0].chapterNumber, 3);
+  assert.match(recs.reason, /karma/i);
+});
+
 
 
 

@@ -126,3 +126,119 @@ export function resolveSavedVerseIndex<
   return idx >= 0 ? idx : 0;
 }
 
+/**
+ * Calculates the user's longest historical consecutive reading streak in days.
+ */
+export function calculateLongestStreak(dates: string[]): number {
+  const uniqueDates = Array.from(new Set(dates)).sort();
+  if (uniqueDates.length === 0) return 0;
+
+  const toDayNumber = (iso: string): number => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+  };
+
+  let best = 1;
+  let current = 1;
+  for (let i = 1; i < uniqueDates.length; i++) {
+    const prev = toDayNumber(uniqueDates[i - 1]);
+    const curr = toDayNumber(uniqueDates[i]);
+    if (curr === prev + 1) {
+      current++;
+      if (current > best) best = current;
+    } else if (curr > prev + 1) {
+      current = 1;
+    }
+  }
+  return best;
+}
+
+/**
+ * Builds a calm, explainable weekly reading reflection summary from local/synced activity.
+ */
+export function buildWeeklySummary(
+  readVerseKeys: string[],
+  readingDates: string[],
+  referenceDate: Date = new Date(),
+): {
+  activeDaysThisWeek: number;
+  chaptersExplored: number;
+  totalVersesRead: number;
+  message: string;
+} {
+  const uniqueRead = Array.from(new Set(readVerseKeys));
+  const chaptersSet = new Set(
+    uniqueRead
+      .map((k) => Number.parseInt(k.split(':')[0], 10))
+      .filter((n) => Number.isInteger(n) && n >= 1 && n <= 18),
+  );
+
+  const weekSet = new Set<string>();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(referenceDate);
+    d.setDate(referenceDate.getDate() - i);
+    weekSet.add(formatIsoDate(d));
+  }
+  const activeDaysThisWeek = new Set(readingDates.filter((d) => weekSet.has(d))).size;
+
+  const totalVersesRead = uniqueRead.length;
+  const chaptersExplored = chaptersSet.size;
+  const message =
+    totalVersesRead === 0
+      ? 'Open your first verse this week — even one quiet reflection creates a steady rhythm.'
+      : `You have explored ${totalVersesRead} ${totalVersesRead === 1 ? 'verse' : 'verses'} across ${chaptersExplored} ${chaptersExplored === 1 ? 'chapter' : 'chapters'}, with ${activeDaysThisWeek} active ${activeDaysThisWeek === 1 ? 'day' : 'days'} this week.`;
+
+  return { activeDaysThisWeek, chaptersExplored, totalVersesRead, message };
+}
+
+/**
+ * Transparent, lightweight content-based recommendation engine:
+ * suggests unread verses sharing topics with bookmarked verses or stated interests.
+ */
+export function recommendRelatedVerses<
+  T extends { chapterNumber: number; verseNumber: number; topics: string[] },
+>(
+  allVerses: T[],
+  bookmarks: string[],
+  readVerses: string[],
+  interests: string[],
+  limit = 4,
+): { reason: string; verses: T[] } {
+  const bookmarkSet = new Set(bookmarks);
+  const readSet = new Set(readVerses);
+  const topicScores = new Map<string, number>();
+
+  for (const v of allVerses) {
+    if (bookmarkSet.has(`${v.chapterNumber}:${v.verseNumber}`)) {
+      for (const t of v.topics) {
+        const key = t.toLowerCase();
+        topicScores.set(key, (topicScores.get(key) ?? 0) + 3);
+      }
+    }
+  }
+  for (const t of interests) {
+    const key = t.toLowerCase();
+    topicScores.set(key, (topicScores.get(key) ?? 0) + 2);
+  }
+
+  const topTopic = Array.from(topicScores.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const scored = allVerses
+    .filter((v) => !readSet.has(`${v.chapterNumber}:${v.verseNumber}`) && !bookmarkSet.has(`${v.chapterNumber}:${v.verseNumber}`))
+    .map((v) => {
+      let score = 0;
+      for (const t of v.topics) score += topicScores.get(t.toLowerCase()) ?? 0;
+      return { v, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.v.chapterNumber - b.v.chapterNumber);
+
+  const picked = (scored.length > 0 ? scored.map((s) => s.v) : allVerses.slice(0, limit)).slice(
+    0,
+    limit,
+  );
+  const reason = topTopic
+    ? `Recommended because you saved or follow themes around ${topTopic}.`
+    : 'Essential starting verses across the Bhagavad Gita.';
+  return { reason, verses: picked };
+}
+

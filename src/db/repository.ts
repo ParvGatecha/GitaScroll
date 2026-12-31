@@ -780,6 +780,39 @@ export async function createJournalDb(
   }
 }
 
+export async function updateJournalDb(
+  userId: string,
+  journalId: string,
+  data: { title: string; content: string; mood: string; verseRef?: string | null },
+) {
+  try {
+    const [updated] = await db
+      .update(journals)
+      .set({
+        title: data.title,
+        content: data.content,
+        mood: data.mood,
+        verseRef: data.verseRef ?? null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(journals.id, journalId), eq(journals.userId, userId)))
+      .returning();
+
+    if (!updated) return null;
+    return {
+      id: updated.id,
+      title: updated.title,
+      content: updated.content,
+      mood: updated.mood,
+      verseRef: updated.verseRef ?? null,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  } catch (error) {
+    console.error('Update journal failed:', error);
+    throw new Error('Failed to update reflection.', { cause: error });
+  }
+}
+
 export async function deleteJournalDb(userId: string, journalId: string) {
   try {
     await db

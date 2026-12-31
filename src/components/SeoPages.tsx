@@ -275,6 +275,14 @@ export const SeoPages: React.FC<SeoPagesProps> = ({
               <Share2 className="w-4 h-4" />
               Share
             </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`${verse.sanskrit}\n\n${enTrans}\n— Bhagavad Gita ${verse.chapterNumber}.${verse.verseNumber}\nhttps://gitascroll.amplify.app/bhagavad-gita/chapter-${verse.chapterNumber}/verse-${verse.verseNumber}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-emerald-600/35 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300 text-sm font-medium hover:border-emerald-600 transition-colors"
+            >
+              WhatsApp
+            </a>
             <button
               type="button"
               onClick={() => onAskAboutVerse(verse)}
@@ -338,6 +346,41 @@ export const SeoPages: React.FC<SeoPagesProps> = ({
             )}
           </div>
         </section>
+
+        {/* Topic-Matched Related Verses for internal SEO linking & deeper study */}
+        {(() => {
+          const related = verses
+            .filter(
+              (v) =>
+                !(v.chapterNumber === verse.chapterNumber && v.verseNumber === verse.verseNumber) &&
+                v.topics.some((t) => verse.topics.includes(t)),
+            )
+            .slice(0, 3);
+          if (related.length === 0) return null;
+          return (
+            <section className="mt-12 space-y-4">
+              <h2 className="font-display text-2xl font-semibold">Related Teachings</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {related.map((rv) => (
+                  <a
+                    key={`${rv.chapterNumber}:${rv.verseNumber}`}
+                    href={`/bhagavad-gita/chapter-${rv.chapterNumber}/verse-${rv.verseNumber}`}
+                    onClick={(e) => go(e, `/bhagavad-gita/chapter-${rv.chapterNumber}/verse-${rv.verseNumber}`)}
+                    className="editorial-card rounded-xl p-5 hover:border-[var(--accent-gold)] transition-colors space-y-2"
+                  >
+                    <p className="text-xs font-semibold text-[var(--accent-saffron)]">
+                      Bhagavad Gita {rv.chapterNumber}.{rv.verseNumber}
+                    </p>
+                    <p className="font-sanskrit text-base line-clamp-2">{rv.sanskrit}</p>
+                    <p className="text-xs text-[var(--text-secondary)] line-clamp-2">
+                      {rv.translations.find((t) => t.language === 'en')?.text ?? ''}
+                    </p>
+                  </a>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
 
         <nav
           aria-label="Verse pagination"
