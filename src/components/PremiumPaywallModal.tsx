@@ -265,7 +265,15 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
         </div>
 
         <div className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              plans.length === 2
+                ? 'md:grid-cols-2'
+                : plans.length === 4
+                  ? 'md:grid-cols-2 lg:grid-cols-4'
+                  : 'md:grid-cols-3'
+            }`}
+          >
             {plans.map((plan) => {
               const selected = selectedPlanId === plan.id;
               return (

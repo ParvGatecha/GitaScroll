@@ -126,20 +126,6 @@ const SUBSCRIPTION_PLANS = [
       'Offline-ready chapter collections',
     ],
   },
-  {
-    id: 'lifetime',
-    productId: 'gitascroll_premium_lifetime',
-    nameEnglish: 'Lifetime Patron',
-    nameHindi: 'आजीवन सदस्यता',
-    priceInr: 1499,
-    periodLabel: 'one-time',
-    savingsLabel: 'Best long-term value',
-    features: [
-      'Permanent access to all Sarathi Premium features',
-      'Support open, verified Bhagavad Gita preservation',
-      'All future journeys, audio voices & themes included',
-    ],
-  },
 ];
 
 // --- PUBLIC SCRIPTURE ROUTES ---
