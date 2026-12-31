@@ -23,7 +23,11 @@ import {
   parseRecitationSegments,
   type RecitationSegment,
 } from '../utils/audioScript.ts';
-import { createSilencePcm16, wrapPcm16AsWav } from '../utils/audioStream.ts';
+import {
+  createPcmSilenceCompactor,
+  createSilencePcm16,
+  wrapPcm16AsWav,
+} from '../utils/audioStream.ts';
 
 const PRIMARY_TEXT_MODEL = process.env['ASK_KRISHNA_MODEL'] || 'gemini-3.5-flash-lite';
 const LIVE_RECITATION_MODEL = 'gemini-4-live';
@@ -361,8 +365,8 @@ function makeTtsCacheKey(params: {
   cacheKey?: string;
 }): string {
   return params.cacheKey
-    ? `v3:${params.cacheKey}:${params.audioLanguage}:${params.voiceName}`
-    : `v3:${params.audioLanguage}:${params.voiceName}:${params.text.trim()}`;
+    ? `v4:${params.cacheKey}:${params.audioLanguage}:${params.voiceName}`
+    : `v4:${params.audioLanguage}:${params.voiceName}:${params.text.trim()}`;
 }
 
 function getDiskCachePath(key: string): string {
@@ -506,7 +510,14 @@ async function* streamSegmentViaLiveApi(params: {
           },
         },
         systemInstruction: {
-          parts: [{ text: buildLiveRecitationSystemInstructionForSegment(params.segment) }],
+          parts: [
+            {
+              text: buildLiveRecitationSystemInstructionForSegment(
+                params.segment,
+                params.voiceName,
+              ),
+            },
+          ],
         },
       },
       callbacks: {
@@ -557,8 +568,8 @@ async function* streamSegmentViaLiveApi(params: {
 
     const promptText =
       params.segment.delivery === 'chant'
-        ? `Melodically chant this Sanskrit shloka line completely from start to finish:\n${params.segment.text}`
-        : `Speak this explanation verbatim in a natural, calm, conversational voice (do not sing or chant):\n${params.segment.text}`;
+        ? `Melodically chant this Sanskrit shloka line completely at a steady, flowing tempo without stretching syllables or pausing between words:\n${params.segment.text}`
+        : `Speak this explanation verbatim at a clear, natural everyday conversational pace without stretching words or leaving long pauses (do not sing or chant):\n${params.segment.text}`;
 
     session.sendClientContent({
       turns: [
@@ -656,7 +667,7 @@ async function* streamSingleSegment(params: {
 
   // 2. Fallback path: Gemini 3.8 TTS Interactions API models
   const audioAi = getAudioClient();
-  const style = getSpeechStyleForSegment(segment);
+  const style = getSpeechStyleForSegment(segment, voiceName);
   const bcp47Lang = getSegmentBcp47Language(segment.language);
   const speechEntry = { language: bcp47Lang, voice: voiceName };
   const ttsModelsToTry = Array.from(new Set([FALLBACK_TTS_LITE_MODEL, FALLBACK_TTS_FLASH_MODEL]));
@@ -875,20 +886,31 @@ export async function* streamVerseSpeech(params: {
       : null;
 
   try {
+    let prevTrailingSilenceMs = 0;
+
     for (let i = 0; i < segments.length; i++) {
       if (i > 0) {
         const prevDelivery = segments[i - 1].delivery;
         const currDelivery = segments[i].delivery;
-        const pauseMs =
+        const targetGapMs =
           prevDelivery === 'chant' && currDelivery === 'chant'
-            ? 120
+            ? 100
             : prevDelivery === 'chant' && currDelivery === 'speak'
-              ? 500
-              : 220;
-        const breathPause = Buffer.from(createSilencePcm16(pauseMs));
-        collected.push(breathPause);
-        yield breathPause;
+              ? 320
+              : 180;
+        const remainingPauseMs = Math.max(0, targetGapMs - prevTrailingSilenceMs);
+        if (remainingPauseMs > 0) {
+          const breathPause = Buffer.from(createSilencePcm16(remainingPauseMs));
+          collected.push(breathPause);
+          yield breathPause;
+        }
       }
+
+      const compactor = createPcmSilenceCompactor({
+        threshold: 220,
+        leadingKeepMs: 50,
+        maxSilenceMs: 320,
+      });
 
       if (i > 0 && prefetchedNext) {
         const currentBuffered = prefetchedNext;
@@ -908,8 +930,12 @@ export async function* streamVerseSpeech(params: {
             if (!step.value) allCompletedCleanly = false;
             break;
           }
-          collected.push(step.value);
-          yield step.value;
+          const compacted = compactor.push(step.value);
+          if (compacted.byteLength > 0) {
+            const buf = Buffer.from(compacted);
+            collected.push(buf);
+            yield buf;
+          }
         }
       } else {
         const segGen = streamSingleSegment({
@@ -924,13 +950,19 @@ export async function* streamVerseSpeech(params: {
               if (!step.value) allCompletedCleanly = false;
               break;
             }
-            collected.push(step.value);
-            yield step.value;
+            const compacted = compactor.push(step.value);
+            if (compacted.byteLength > 0) {
+              const buf = Buffer.from(compacted);
+              collected.push(buf);
+              yield buf;
+            }
           }
         } finally {
           await segGen.return(false);
         }
       }
+
+      prevTrailingSilenceMs = compactor.getTrailingSilenceMs();
     }
 
     if (allCompletedCleanly && collected.length > 0) {

@@ -393,6 +393,60 @@ test('Gemini quota detector recognizes 429 rate-limit messages and parses retry 
   assert.equal(silence500ms[silence500ms.byteLength - 1], 0);
 });
 
+test('Recitation pacing fix adds voice-aware anti-stretch guidance and compacts laggy silence without pitch shift', async () => {
+  const {
+    buildLiveRecitationSystemInstructionForSegment,
+    getPaceInstructionForVoice,
+    getSpeechStyleForSegment,
+  } = await import('./audioScript.ts');
+  const { createPcmSilenceCompactor, trimSilencePcm16 } = await import('./audioStream.ts');
+
+  const charonChant = buildLiveRecitationSystemInstructionForSegment(
+    { delivery: 'chant', language: 'sa' },
+    'Charon',
+  );
+  assert.match(charonChant, /do NOT stretch vowels/i);
+  assert.match(charonChant, /deep voice/i);
+
+  const zephyrSpeak = getSpeechStyleForSegment(
+    { delivery: 'speak', language: 'en' },
+    'Zephyr',
+  );
+  assert.match(zephyrSpeak, /do NOT drag out syllables/i);
+  assert.match(zephyrSpeak, /no singing/i);
+  assert.match(getPaceInstructionForVoice('Kore', 'chant'), /flowing steadily/i);
+
+  // Build PCM16 buffer at 1000 Hz sample rate for compact deterministic assertions:
+  // 500ms leading silence + 100ms speech + 900ms dead gap + 100ms speech + 600ms trailing silence
+  const sampleRate = 1000;
+  const totalSamples = 500 + 100 + 900 + 100 + 600;
+  const pcm = new Uint8Array(totalSamples * 2);
+  const dv = new DataView(pcm.buffer);
+  for (let i = 500; i < 600; i++) dv.setInt16(i * 2, 12000, true);
+  for (let i = 1500; i < 1600; i++) dv.setInt16(i * 2, -12000, true);
+
+  const trimmed = trimSilencePcm16(pcm, { threshold: 220, keepMs: 50, sampleRate });
+  assert.equal(trimmed.byteLength % 2, 0);
+  // 50ms keep + 100ms speech + 900ms mid + 100ms speech + 50ms keep = 1200 samples
+  assert.equal(trimmed.byteLength, 1200 * 2);
+
+  // Stream through compactor across an odd-byte split to verify boundary handling
+  const compactor = createPcmSilenceCompactor({
+    threshold: 220,
+    leadingKeepMs: 50,
+    maxSilenceMs: 300,
+    sampleRate,
+  });
+  const splitPoint = 777; // odd byte boundary inside PCM
+  const partA = compactor.push(pcm.slice(0, splitPoint));
+  const partB = compactor.push(pcm.slice(splitPoint));
+  const compactedSamples = (partA.byteLength + partB.byteLength) / 2;
+
+  // 50ms leading + 100ms speech + 300ms capped mid gap + 100ms speech + 300ms capped trailing = 850 samples
+  assert.equal(compactedSamples, 850);
+  assert.equal(compactor.getTrailingSilenceMs(), 300);
+});
+
 test('Phase 2 longest streak, weekly summary, and explainable verse recommendations', async () => {
   const { buildWeeklySummary, calculateLongestStreak, recommendRelatedVerses } = await import(
     './readingStats.ts'

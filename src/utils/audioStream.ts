@@ -97,6 +97,138 @@ export function createSilencePcm16(
   return new Uint8Array(sampleCount * 2);
 }
 
+export interface SilenceTrimOptions {
+  /** Absolute Int16 amplitude threshold considered silence (default 220 ≈ -43.5 dBFS). */
+  threshold?: number;
+  /** Quiet cushion kept on each trimmed edge in milliseconds (default 60ms). */
+  keepMs?: number;
+  sampleRate?: number;
+}
+
+/**
+ * Trims excessive leading and trailing dead silence from a 16-bit LE mono PCM buffer
+ * without altering speech samples or shifting pitch. Always returns an even byte length.
+ */
+export function trimSilencePcm16(
+  pcmBytes: Uint8Array,
+  options: SilenceTrimOptions = {},
+): Uint8Array {
+  const threshold = options.threshold ?? 220;
+  const keepMs = Math.max(0, options.keepMs ?? 60);
+  const sampleRate = options.sampleRate ?? TTS_SAMPLE_RATE;
+
+  const usableBytes = pcmBytes.byteLength - (pcmBytes.byteLength % 2);
+  const sampleCount = usableBytes / 2;
+  if (sampleCount === 0) return new Uint8Array(0);
+
+  const view = new DataView(pcmBytes.buffer, pcmBytes.byteOffset, usableBytes);
+  let firstActive = -1;
+  let lastActive = -1;
+
+  for (let i = 0; i < sampleCount; i++) {
+    const sample = view.getInt16(i * 2, true);
+    if (Math.abs(sample) > threshold) {
+      if (firstActive === -1) firstActive = i;
+      lastActive = i;
+    }
+  }
+
+  if (firstActive === -1) return new Uint8Array(0);
+
+  const keepSamples = Math.round((sampleRate * keepMs) / 1000);
+  const startSample = Math.max(0, firstActive - keepSamples);
+  const endSample = Math.min(sampleCount, lastActive + 1 + keepSamples);
+
+  return pcmBytes.slice(startSample * 2, endSample * 2);
+}
+
+export interface SilenceCompactorOptions {
+  /** Absolute Int16 amplitude threshold considered silence (default 220 ≈ -43.5 dBFS). */
+  threshold?: number;
+  /** Maximum quiet cushion kept before the first spoken syllable (default 50ms). */
+  leadingKeepMs?: number;
+  /** Maximum consecutive silence kept inside/after speech (default 320ms). */
+  maxSilenceMs?: number;
+  sampleRate?: number;
+}
+
+/**
+ * Zero-latency streaming PCM16 silence compactor.
+ * - Drops excessive leading dead silence before the first spoken syllable.
+ * - Clamps long internal/trailing dead pauses without cutting natural breaths or shifting pitch.
+ * - Safely preserves odd-byte chunk boundaries and tracks trailing silence duration so callers
+ *   never stack redundant inter-segment breath pauses on top of existing trailing silence.
+ */
+export function createPcmSilenceCompactor(options: SilenceCompactorOptions = {}) {
+  const threshold = options.threshold ?? 220;
+  const leadingKeepMs = Math.max(0, options.leadingKeepMs ?? 50);
+  const maxSilenceMs = Math.max(0, options.maxSilenceMs ?? 320);
+  const sampleRate = options.sampleRate ?? TTS_SAMPLE_RATE;
+
+  const leadingKeepSamples = Math.round((sampleRate * leadingKeepMs) / 1000);
+  const maxSilenceSamples = Math.round((sampleRate * maxSilenceMs) / 1000);
+
+  let carryByte: number | null = null;
+  let seenSpeech = false;
+  let silenceRunSamples = 0;
+  let emittedTrailingSilenceSamples = 0;
+
+  return {
+    push(chunk: Uint8Array): Uint8Array {
+      if (chunk.byteLength === 0) return new Uint8Array(0);
+
+      let input: Uint8Array;
+      if (carryByte !== null) {
+        input = new Uint8Array(chunk.byteLength + 1);
+        input[0] = carryByte;
+        input.set(chunk, 1);
+        carryByte = null;
+      } else {
+        input = chunk;
+      }
+
+      const usableBytes = input.byteLength - (input.byteLength % 2);
+      if (input.byteLength % 2 === 1) {
+        carryByte = input[usableBytes];
+      }
+
+      const sampleCount = usableBytes / 2;
+      if (sampleCount === 0) return new Uint8Array(0);
+
+      const inView = new DataView(input.buffer, input.byteOffset, usableBytes);
+      const out = new Uint8Array(usableBytes);
+      const outView = new DataView(out.buffer);
+      let outSamples = 0;
+
+      for (let i = 0; i < sampleCount; i++) {
+        const sample = inView.getInt16(i * 2, true);
+        if (Math.abs(sample) > threshold) {
+          seenSpeech = true;
+          silenceRunSamples = 0;
+          emittedTrailingSilenceSamples = 0;
+          outView.setInt16(outSamples * 2, sample, true);
+          outSamples++;
+          continue;
+        }
+
+        silenceRunSamples++;
+        const limit = seenSpeech ? maxSilenceSamples : leadingKeepSamples;
+        if (silenceRunSamples <= limit) {
+          outView.setInt16(outSamples * 2, sample, true);
+          outSamples++;
+          emittedTrailingSilenceSamples++;
+        }
+      }
+
+      return outSamples === sampleCount ? out : out.slice(0, outSamples * 2);
+    },
+
+    getTrailingSilenceMs(): number {
+      return Math.round((emittedTrailingSilenceSamples * 1000) / sampleRate);
+    },
+  };
+}
+
 /**
  * Pure decision helper for auto-scroll continuous audio playback.
  */

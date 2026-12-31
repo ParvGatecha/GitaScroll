@@ -208,39 +208,68 @@ export function buildRecitationScript(
   return chantText || speakText;
 }
 
-export function getSpeechStyleForSegment(
-  segment: Pick<RecitationSegment, 'delivery' | 'language'>,
+export function getPaceInstructionForVoice(
+  voiceName: AudioVoiceName,
+  delivery: RecitationDelivery,
 ): string {
-  if (segment.delivery === 'chant') {
-    return 'Traditional Indian Bhagavad Gita reciter melodically chanting a Sanskrit shloka line in authentic rhythmic Anushtup shloka melody with gentle musical pitch rise and fall, authentic Sanskrit pronunciation, and a steady flowing tempo.';
+  const modeNote =
+    delivery === 'chant'
+      ? 'Keep the shloka flowing steadily from syllable to syllable'
+      : 'Keep a crisp, natural conversational speaking speed';
+
+  switch (voiceName) {
+    case 'Charon':
+      return `${modeNote} despite your deep voice—do NOT stretch vowels, draw out words, slow down dramatically, or insert long pauses between words or phrases.`;
+    case 'Zephyr':
+      return `${modeNote} with warm forward momentum—do NOT drag out syllables, whisper-stretch words, or leave airy dead pauses between phrases.`;
+    case 'Kore':
+      return `${modeNote} with balanced, lively clarity—do NOT elongate vowels or linger between words.`;
+    case 'Puck':
+    default:
+      return `${modeNote} with clean articulation—do NOT stretch syllables or insert unnecessary pauses.`;
   }
-  if (segment.language === 'hi') {
-    return 'Warm, calm, natural conversational Indian Hindi narrator speaking plain prose clearly and gently. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.';
-  }
-  return 'Warm, calm, natural human narrator speaking clear, conversational English prose with grounded, unhurried phrasing. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.';
 }
 
-export function getSpeechStyleForLanguage(audioLanguage: AudioLanguage): string {
+export function getSpeechStyleForSegment(
+  segment: Pick<RecitationSegment, 'delivery' | 'language'>,
+  voiceName?: AudioVoiceName,
+): string {
+  const baseStyle =
+    segment.delivery === 'chant'
+      ? 'Traditional Indian Bhagavad Gita reciter melodically chanting a Sanskrit shloka line in authentic, steady rhythmic Anushtup shloka melody with gentle musical pitch rise and fall, crisp Sanskrit pronunciation, and a continuous forward tempo—never slow, dragged out, or stretched.'
+      : segment.language === 'hi'
+        ? 'Warm, calm, natural conversational Indian Hindi narrator speaking plain prose clearly at a steady, natural everyday pace without dragging words or leaving long pauses. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.'
+        : 'Warm, calm, natural human narrator speaking clear, conversational English prose at a steady, natural everyday pace without dragging words or leaving long pauses. Strictly natural spoken voice—no singing, no chanting, no musical or sing-song cadence.';
+
+  if (!voiceName) return baseStyle;
+  return `${baseStyle} ${getPaceInstructionForVoice(voiceName, segment.delivery)}`;
+}
+
+export function getSpeechStyleForLanguage(
+  audioLanguage: AudioLanguage,
+  voiceName?: AudioVoiceName,
+): string {
   switch (audioLanguage) {
     case 'sa':
-      return getSpeechStyleForSegment({ delivery: 'chant', language: 'sa' });
+      return getSpeechStyleForSegment({ delivery: 'chant', language: 'sa' }, voiceName);
     case 'hi':
-      return getSpeechStyleForSegment({ delivery: 'speak', language: 'hi' });
+      return getSpeechStyleForSegment({ delivery: 'speak', language: 'hi' }, voiceName);
     case 'en':
-      return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' });
+      return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' }, voiceName);
     case 'sa-hi':
-      return 'Warm Indian devotional narrator who melodically sings the Sanskrit shloka first, pauses gently, and then speaks the Hindi explanation in a completely natural conversational voice without singing.';
+      return 'Warm Indian devotional narrator who melodically sings the Sanskrit shloka first at a steady flowing tempo, pauses briefly, and then speaks the Hindi explanation at a natural conversational pace without singing or stretching words.';
     case 'sa-en':
-      return 'Warm Indian spiritual narrator who melodically sings the Sanskrit shloka first, pauses gently, and then speaks the English explanation in a completely natural conversational voice without singing.';
+      return 'Warm Indian spiritual narrator who melodically sings the Sanskrit shloka first at a steady flowing tempo, pauses briefly, and then speaks the English explanation at a natural conversational pace without singing or stretching words.';
     default:
-      return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' });
+      return getSpeechStyleForSegment({ delivery: 'speak', language: 'en' }, voiceName);
   }
 }
 
 export function buildLiveRecitationSystemInstructionForSegment(
   segment: Pick<RecitationSegment, 'delivery' | 'language'>,
+  voiceName?: AudioVoiceName,
 ): string {
-  const style = getSpeechStyleForSegment(segment);
+  const style = getSpeechStyleForSegment(segment, voiceName);
   if (segment.delivery === 'chant') {
     return [
       'You are a traditional Indian Bhagavad Gita reciter chanting sacred Sanskrit shlokas in authentic, rhythmic Anushtup shloka melody.',
@@ -248,6 +277,7 @@ export function buildLiveRecitationSystemInstructionForSegment(
       'STRICT CHANTING RULES:',
       '- Melodically sing and chant the exact given Sanskrit shloka line in traditional devotional Bhagavad Gita tune with clear musical pitch rise and fall, authentic Sanskrit pronunciation, and a steady, flowing tempo.',
       '- Do NOT read it flatly like plain prose; genuinely chant/sing it with devotional musicality.',
+      '- Maintain natural forward rhythm: NEVER stretch or draw out vowels excessively, NEVER chant in slow motion, and NEVER leave long silences between words.',
       '- Chant EVERY SINGLE WORD completely from the first syllable to the very last syllable. NEVER stop early or skip words.',
       '- Chant ONLY the exact Sanskrit line provided verbatim. NEVER add greetings, intros, translations, explanations, or extra words.',
     ].join('\n');
@@ -259,18 +289,25 @@ export function buildLiveRecitationSystemInstructionForSegment(
     `Vocal direction: ${style}`,
     'STRICT SPEAKING RULES:',
     '- Speak ONLY the exact explanation text provided verbatim from start to finish.',
-    '- Use a completely natural, grounded, conversational speaking voice—like a thoughtful human teacher talking calmly.',
+    '- Use a completely natural, grounded, conversational speaking voice—like a thoughtful human teacher talking clearly at an everyday pace.',
+    '- Keep steady forward momentum: NEVER drag out syllables, speak sluggishly, or insert long dramatic pauses between words or sentences.',
     '- STRICTLY DO NOT sing, DO NOT chant, DO NOT intone musically, and DO NOT use a sing-song rhythm.',
     '- NEVER add greetings, introductions, extra commentary, or closing remarks.',
   ].join('\n');
 }
 
-export function buildLiveRecitationSystemInstruction(audioLanguage: AudioLanguage): string {
+export function buildLiveRecitationSystemInstruction(
+  audioLanguage: AudioLanguage,
+  voiceName?: AudioVoiceName,
+): string {
   const defaultDelivery: RecitationDelivery = audioLanguage === 'sa' ? 'chant' : 'speak';
   const defaultLang: 'sa' | 'hi' | 'en' =
     audioLanguage === 'sa' ? 'sa' : audioLanguage === 'hi' || audioLanguage === 'sa-hi' ? 'hi' : 'en';
-  return buildLiveRecitationSystemInstructionForSegment({
-    delivery: defaultDelivery,
-    language: defaultLang,
-  });
+  return buildLiveRecitationSystemInstructionForSegment(
+    {
+      delivery: defaultDelivery,
+      language: defaultLang,
+    },
+    voiceName,
+  );
 }
