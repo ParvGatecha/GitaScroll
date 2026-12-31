@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Copy,
   History,
+  Lock,
   MessageCircle,
   Phone,
   Plus,
@@ -33,6 +34,7 @@ interface AskKrishnaViewProps {
   prefillVerse: VerseData | null;
   aiUsedToday: number;
   aiDailyLimit: number;
+  isPremium?: boolean;
   onConsumePrefill: () => void;
   onAudioVoiceChange: (voice: AudioVoiceName) => void;
   onOpenVerseInReader: (chapterNumber: number, verseNumber: number) => void;
@@ -152,6 +154,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
   prefillVerse,
   aiUsedToday,
   aiDailyLimit,
+  isPremium = false,
   onConsumePrefill,
   onAudioVoiceChange,
   onOpenVerseInReader,
@@ -384,11 +387,26 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setLiveCallOpen(true)}
+                onClick={() => {
+                  if (!isPremium) {
+                    onOpenPaywall();
+                    return;
+                  }
+                  setLiveCallOpen(true);
+                }}
                 data-testid="open-live-call-btn"
+                title={
+                  isPremium
+                    ? 'Start Live Voice Call with Krishna'
+                    : 'Live Voice Call is included in Sarathi Premium (from ₹49/mo)'
+                }
                 className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#D6AD69] text-[#101B30] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#e5c182] transition-colors shadow-sm whitespace-nowrap"
               >
-                <Phone className="w-4 h-4 shrink-0" />
+                {isPremium ? (
+                  <Phone className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>{appLanguage === 'hi' ? 'लाइव कॉल' : 'Live Call'}</span>
               </button>
 
@@ -742,6 +760,10 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
         defaultVoice={audioVoice}
         contextVerse={contextVerse}
         onVoiceChange={onAudioVoiceChange}
+        onOpenPaywall={() => {
+          setLiveCallOpen(false);
+          onOpenPaywall();
+        }}
         onClose={() => setLiveCallOpen(false)}
       />
     </div>

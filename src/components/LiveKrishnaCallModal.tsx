@@ -27,6 +27,7 @@ import {
 } from '../utils/liveCallConfig.ts';
 import { checkAskKrishnaTopicScope } from '../utils/topicGuard.ts';
 import { stopRecitation } from '../lib/audio.ts';
+import { authFetch } from '../lib/firebase.ts';
 
 interface LiveKrishnaCallModalProps {
   open: boolean;
@@ -34,6 +35,7 @@ interface LiveKrishnaCallModalProps {
   defaultVoice: AudioVoiceName;
   contextVerse: VerseData | null;
   onVoiceChange?: (voice: AudioVoiceName) => void;
+  onOpenPaywall?: () => void;
   onClose: () => void;
 }
 
@@ -75,6 +77,7 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
   defaultVoice,
   contextVerse,
   onVoiceChange,
+  onOpenPaywall,
   onClose,
 }) => {
   const [selectedLang, setSelectedLang] = useState<LiveCallLanguage>(
@@ -350,7 +353,7 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
     // (where server WebSocket upgrades are unavailable) without exposing GEMINI_API_KEY.
     let directStarted = false;
     try {
-      const tokenRes = await fetch('/api/live-krishna/token', {
+      const tokenRes = await authFetch('/api/live-krishna/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -361,6 +364,16 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
             : undefined,
         }),
       });
+      if (tokenRes.status === 403) {
+        const errData = (await tokenRes.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(
+          errData.error ||
+            'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+        );
+        teardownCall('setup');
+        onOpenPaywall?.();
+        return;
+      }
       if (tokenRes.ok) {
         const tokenData = (await tokenRes.json()) as {
           token?: string;

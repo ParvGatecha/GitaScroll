@@ -250,7 +250,7 @@ export const PremiumPaywallModal: React.FC<PremiumPaywallModalProps> = ({
             <div>
               <h2 className="font-display text-xl font-semibold">Sarathi Premium</h2>
               <p className="text-xs text-[var(--text-muted)]">
-                All 701 verses remain free forever · Upgrade for deeper audio, journeys &amp; AI
+                Free includes all 701 verses, 3 Ask Krishna messages/day &amp; no Live Voice Call
               </p>
             </div>
           </div>

@@ -28,6 +28,7 @@ import type {
 import { auth, authFetch, logOut, signInWithGoogle } from './lib/firebase.ts';
 import { getCopy } from './lib/i18n.ts';
 import { formatIsoDate } from './utils/readingStats.ts';
+import { getPlanLimitsByEntitlement } from './utils/subscriptionPlans.ts';
 import { trackEvent } from './lib/analytics.ts';
 import { OnboardingFlow } from './components/OnboardingFlow.tsx';
 import { DiscoverFeed } from './components/DiscoverFeed.tsx';
@@ -140,6 +141,7 @@ export default function App() {
     role?: string;
   } | null>(null);
   const [isPremium, setIsPremium] = useState(false);
+  const [aiDailyLimit, setAiDailyLimit] = useState(3);
   const [aiUsedToday, setAiUsedToday] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -510,12 +512,17 @@ export default function App() {
           }));
         }
 
-        setIsPremium(
+        const activePremium =
           data.subscription?.tier === 'premium' &&
-            data.subscription?.status === 'active' &&
-            (!data.subscription?.expiresAt ||
-              new Date(data.subscription.expiresAt) > new Date()),
+          data.subscription?.status === 'active' &&
+          (!data.subscription?.expiresAt ||
+            new Date(data.subscription.expiresAt) > new Date());
+        const limits = getPlanLimitsByEntitlement(
+          activePremium,
+          data.subscription?.entitlementId,
         );
+        setIsPremium(activePremium);
+        setAiDailyLimit(limits.aiDailyLimit);
         setAiUsedToday(data.aiQuestionsUsedToday ?? 0);
 
         setLibrary((prev) => ({
@@ -964,7 +971,10 @@ export default function App() {
             userEmail={user?.email}
             userName={user?.displayName}
             onSignIn={() => void handleSignIn()}
-            onSubscriptionVerified={(active) => setIsPremium(active)}
+            onSubscriptionVerified={(active) => {
+              setIsPremium(active);
+              setAiDailyLimit((prev) => (active ? Math.max(prev, 30) : 3));
+            }}
             onClose={() => setShowPaywall(false)}
           />
         )}
@@ -1194,7 +1204,8 @@ export default function App() {
             conversations={conversations}
             prefillVerse={askPrefillVerse}
             aiUsedToday={aiUsedToday}
-            aiDailyLimit={isPremium ? 50 : 3}
+            aiDailyLimit={aiDailyLimit}
+            isPremium={isPremium}
             onConsumePrefill={() => setAskPrefillVerse(null)}
             onAudioVoiceChange={(audioVoice) => updatePreferences({ audioVoice })}
             onOpenVerseInReader={handleOpenInReader}

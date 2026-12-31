@@ -22,6 +22,7 @@ import {
   getAllVerses,
   getOrCreateDailyVerse,
   getOrCreateProfile,
+  getUserEntitlementDb,
   getUserFullState,
   importValidatedVersesDb,
   recordVerseReadDb,
@@ -49,6 +50,10 @@ import {
   normalizeLiveCallVoice,
 } from './src/utils/liveCallConfig.ts';
 import { checkAskKrishnaTopicScope } from './src/utils/topicGuard.ts';
+import {
+  getPlanDurationDays,
+  SUBSCRIPTION_PLANS,
+} from './src/utils/subscriptionPlans.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,40 +98,8 @@ function checkRateLimit(key: string, maxPerMin = 12): boolean {
   return true;
 }
 
-const SUBSCRIPTION_PLANS = [
-  {
-    id: 'monthly',
-    productId: 'gitascroll_premium_monthly',
-    nameEnglish: 'Monthly Seeker',
-    nameHindi: 'मासिक साधक',
-    priceInr: 99,
-    periodLabel: '/ month',
-    savingsLabel: '',
-    features: [
-      'Extended Ask Krishna conversations (50 / day)',
-      'Guided Sanskrit & Hindi audio recitations',
-      'All 5 themed learning journeys including 18-Day Gita',
-      'Additional classical commentaries & parchment themes',
-      'Unlimited private reflections & cloud sync',
-    ],
-  },
-  {
-    id: 'annual',
-    productId: 'gitascroll_premium_annual',
-    nameEnglish: 'Annual Devotee',
-    nameHindi: 'वार्षिक साधक',
-    priceInr: 599,
-    periodLabel: '/ year',
-    savingsLabel: 'Save 50%',
-    popular: true,
-    features: [
-      'Everything in Monthly Seeker',
-      'Only ₹50/month billed annually',
-      'Priority access to new commentaries & recitations',
-      'Offline-ready chapter collections',
-    ],
-  },
-];
+// --- SUBSCRIPTION PLANS ---
+// Loaded from shared src/utils/subscriptionPlans.ts (Option A: Free + Monthly ₹49 + Quarterly ₹119 + Annual ₹399)
 
 // --- PUBLIC SCRIPTURE ROUTES ---
 
@@ -163,8 +136,38 @@ app.use('/api', async (req, res, next) => {
 
 // Ephemeral token endpoint so browsers can connect directly to Gemini Live API on Amplify Hosting
 // (where server-side WebSocket upgrades are not supported) without exposing GEMINI_API_KEY.
+// Restricted to active Sarathi Premium subscribers (Free tier has no Live Voice Call).
 app.post('/api/live-krishna/token', optionalAuth, async (req: AuthRequest, res) => {
-  const clientKey = `live-token:${req.user?.uid ?? req.ip ?? 'guest'}`;
+  if (!req.user) {
+    res.status(403).json({
+      code: 'PREMIUM_REQUIRED',
+      error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+    });
+    return;
+  }
+
+  try {
+    await ensureDbReady();
+    const profile = await getOrCreateProfile(
+      req.user.uid,
+      req.user.email ?? `${req.user.uid}@gitascroll.local`,
+      req.user.name,
+    );
+    const entitlement = await getUserEntitlementDb(profile.id);
+    if (!entitlement.liveCallEnabled) {
+      res.status(403).json({
+        code: 'PREMIUM_REQUIRED',
+        error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+      });
+      return;
+    }
+  } catch (authErr) {
+    console.error('Live Krishna entitlement check failed:', authErr);
+    res.status(503).json({ error: 'Unable to verify your subscription right now. Please try again.' });
+    return;
+  }
+
+  const clientKey = `live-token:${req.user.uid}`;
   if (!checkRateLimit(clientKey, 6)) {
     res.status(429).json({ error: 'Please wait a moment before starting another live call.' });
     return;
@@ -617,8 +620,8 @@ function getRazorpayCredentials() {
 }
 
 function computePlanExpiryIso(planId: string): string | null {
-  if (planId === 'lifetime') return null;
-  const days = planId === 'annual' ? 365 : 30;
+  const days = getPlanDurationDays(planId);
+  if (days === null) return null;
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 }
 
@@ -1159,8 +1162,9 @@ app.post('/api/ask-krishna', optionalAuth, async (req: AuthRequest, res) => {
           limitReached: true,
           used: allowance.used,
           limit: allowance.limit,
-          error:
-            'You have used your 3 free daily Ask Krishna questions. Return tomorrow or explore Sarathi Premium for extended conversations.',
+          error: allowance.isPremium
+            ? `You have used all ${allowance.limit} Ask Krishna questions on your plan today. Return tomorrow for a fresh allowance.`
+            : 'You have used your 3 free daily Ask Krishna messages. Return tomorrow or upgrade starting at ₹49/month for up to 60 messages/day and Live Voice Call.',
         });
         return;
       }

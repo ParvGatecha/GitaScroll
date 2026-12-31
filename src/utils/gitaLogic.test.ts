@@ -549,6 +549,41 @@ test('Phase 2 longest streak, weekly summary, and explainable verse recommendati
   assert.match(recs.reason, /karma/i);
 });
 
+test('Option A subscription ladder removes lifetime, limits Free to 3 msgs/day with no Live Call, and scales incrementally', async () => {
+  const { getPlanDurationDays, getPlanLimitsByEntitlement, SUBSCRIPTION_PLANS } = await import(
+    './subscriptionPlans.ts'
+  );
+
+  assert.deepEqual(
+    SUBSCRIPTION_PLANS.map((p) => ({ id: p.id, price: p.priceInr, days: p.durationDays })),
+    [
+      { id: 'monthly', price: 49, days: 30 },
+      { id: 'quarterly', price: 119, days: 90 },
+      { id: 'annual', price: 399, days: 365 },
+    ],
+  );
+  assert.ok(!SUBSCRIPTION_PLANS.some((p) => (p.id as string) === 'lifetime'));
+
+  const free = getPlanLimitsByEntitlement(false, null);
+  assert.equal(free.aiDailyLimit, 3);
+  assert.equal(free.liveCallEnabled, false);
+  assert.equal(free.liveCallDailyMinutes, 0);
+
+  const monthly = getPlanLimitsByEntitlement(true, 'gitascroll_premium_monthly');
+  const quarterly = getPlanLimitsByEntitlement(true, 'gitascroll_premium_quarterly');
+  const annual = getPlanLimitsByEntitlement(true, 'gitascroll_premium_annual');
+
+  assert.equal(monthly.aiDailyLimit, 30);
+  assert.equal(quarterly.aiDailyLimit, 45);
+  assert.equal(annual.aiDailyLimit, 60);
+  assert.ok(monthly.liveCallEnabled && quarterly.liveCallEnabled && annual.liveCallEnabled);
+  assert.ok(
+    monthly.liveCallDailyMinutes < quarterly.liveCallDailyMinutes &&
+      quarterly.liveCallDailyMinutes < annual.liveCallDailyMinutes,
+  );
+  assert.equal(getPlanDurationDays('quarterly'), 90);
+});
+
 
 
 

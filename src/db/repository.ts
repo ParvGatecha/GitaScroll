@@ -40,6 +40,7 @@ import type {
   VerseData,
 } from '../types/gita.ts';
 import { formatIsoDate, selectDailyVerse } from '../utils/readingStats.ts';
+import { getPlanLimitsByEntitlement } from '../utils/subscriptionPlans.ts';
 
 const DEFAULT_ADMIN_EMAIL = (process.env['ADMIN_EMAIL'] || 'gatechaparv@gmail.com').toLowerCase();
 
@@ -913,13 +914,18 @@ export async function updateProfilePreferencesDb(
   }
 }
 
+export async function getUserEntitlementDb(userId: string) {
+  const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
+  const notExpired = !sub?.expiresAt || sub.expiresAt > new Date();
+  const isPremium = sub?.tier === 'premium' && sub?.status === 'active' && notExpired;
+  return getPlanLimitsByEntitlement(isPremium, sub?.entitlementId);
+}
+
 export async function checkAndIncrementAiUsageDb(userId: string) {
   try {
     const today = formatIsoDate();
-    const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
-    const notExpired = !sub?.expiresAt || sub.expiresAt > new Date();
-    const isPremium = sub?.tier === 'premium' && sub?.status === 'active' && notExpired;
-    const dailyLimit = isPremium ? 50 : 3;
+    const entitlement = await getUserEntitlementDb(userId);
+    const { isPremium, aiDailyLimit: dailyLimit } = entitlement;
 
     const [current] = await db
       .select()
