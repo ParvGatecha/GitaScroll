@@ -584,6 +584,51 @@ test('Option A subscription ladder removes lifetime, limits Free to 3 msgs/day w
   assert.equal(getPlanDurationDays('quarterly'), 90);
 });
 
+test('Instagram Reel & Post video helpers compute WAV duration, split timeline, caption, and H.264/AAC args', async () => {
+  const {
+    buildFfmpegReelArgs,
+    buildInstagramCaption,
+    getWavDurationSeconds,
+    REEL_FORMAT_META,
+    splitReelTimeline,
+  } = await import('./reelVideo.ts');
+  const { createSilencePcm16, wrapPcm16AsWav } = await import('./audioStream.ts');
+
+  const wav10s = wrapPcm16AsWav(createSilencePcm16(10_000, 24_000), 24_000);
+  assert.equal(getWavDurationSeconds(wav10s), 10);
+
+  const biTimeline = splitReelTimeline(20, 'sa-en');
+  assert.ok(biTimeline.slide1Sec >= 7 && biTimeline.slide1Sec <= 9);
+  assert.ok(biTimeline.slide2Sec > 10);
+  assert.equal(biTimeline.fadeSec, 0.6);
+
+  const saTimeline = splitReelTimeline(12, 'sa');
+  assert.equal(saTimeline.slide2Sec, 0);
+  assert.equal(saTimeline.slide1Sec, 12);
+
+  const verse247 = corpusAsVerseData.find((v) => v.chapterNumber === 2 && v.verseNumber === 47)!;
+  const caption = buildInstagramCaption(
+    verse247,
+    'sa-en',
+    'https://gitascroll.amplify.app/bhagavad-gita/chapter-2/verse-47',
+  );
+  assert.match(caption, /कर्मण्येवाधिकारस्ते/);
+  assert.match(caption, /Bhagavad Gita 2\.47/);
+  assert.match(caption, /#BhagavadGita/);
+
+  const twoSlideArgs = buildFfmpegReelArgs(biTimeline);
+  assert.ok(twoSlideArgs.includes('libx264'));
+  assert.ok(twoSlideArgs.includes('aac'));
+  assert.ok(twoSlideArgs.includes('yuv420p'));
+  assert.ok(twoSlideArgs.includes('+faststart'));
+  assert.ok(twoSlideArgs.some((a) => a.includes('xfade=transition=fade')));
+
+  const oneSlideArgs = buildFfmpegReelArgs(saTimeline);
+  assert.ok(!oneSlideArgs.some((a) => a.includes('xfade')));
+  assert.equal(REEL_FORMAT_META.reel.width, 720);
+  assert.equal(REEL_FORMAT_META.reel.height, 1280);
+});
+
 
 
 

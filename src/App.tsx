@@ -959,6 +959,7 @@ export default function App() {
           <ShareCardModal
             verse={shareModalVerse}
             appLanguage={preferences.appLanguage}
+            defaultVoice={preferences.audioVoice}
             onClose={() => setShareModalVerse(null)}
           />
         )}
@@ -1277,6 +1278,7 @@ export default function App() {
         <ShareCardModal
           verse={shareModalVerse}
           appLanguage={preferences.appLanguage}
+          defaultVoice={preferences.audioVoice}
           onClose={() => setShareModalVerse(null)}
         />
       )}
