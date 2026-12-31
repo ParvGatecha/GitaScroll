@@ -368,7 +368,7 @@ export const LiveKrishnaCallModal: React.FC<LiveKrishnaCallModalProps> = ({
         const errData = (await tokenRes.json().catch(() => ({}))) as { error?: string };
         setErrorMsg(
           errData.error ||
-            'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+            'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹99/month.',
         );
         teardownCall('setup');
         onOpenPaywall?.();

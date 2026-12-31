@@ -557,9 +557,9 @@ test('Option A subscription ladder removes lifetime, limits Free to 3 msgs/day w
   assert.deepEqual(
     SUBSCRIPTION_PLANS.map((p) => ({ id: p.id, price: p.priceInr, days: p.durationDays })),
     [
-      { id: 'monthly', price: 49, days: 30 },
-      { id: 'quarterly', price: 119, days: 90 },
-      { id: 'annual', price: 399, days: 365 },
+      { id: 'monthly', price: 99, days: 30 },
+      { id: 'quarterly', price: 239, days: 90 },
+      { id: 'annual', price: 799, days: 365 },
     ],
   );
   assert.ok(!SUBSCRIPTION_PLANS.some((p) => (p.id as string) === 'lifetime'));

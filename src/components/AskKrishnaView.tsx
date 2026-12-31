@@ -398,7 +398,7 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                 title={
                   isPremium
                     ? 'Start Live Voice Call with Krishna'
-                    : 'Live Voice Call is included in Sarathi Premium (from ₹49/mo)'
+                    : 'Live Voice Call is included in Sarathi Premium (from ₹99/mo)'
                 }
                 className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#D6AD69] text-[#101B30] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#e5c182] transition-colors shadow-sm whitespace-nowrap"
               >

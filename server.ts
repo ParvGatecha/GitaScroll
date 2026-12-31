@@ -99,7 +99,7 @@ function checkRateLimit(key: string, maxPerMin = 12): boolean {
 }
 
 // --- SUBSCRIPTION PLANS ---
-// Loaded from shared src/utils/subscriptionPlans.ts (Option A: Free + Monthly ₹49 + Quarterly ₹119 + Annual ₹399)
+// Loaded from shared src/utils/subscriptionPlans.ts (Option A: Free + Monthly ₹99 + Quarterly ₹239 + Annual ₹799)
 
 // --- PUBLIC SCRIPTURE ROUTES ---
 
@@ -141,7 +141,7 @@ app.post('/api/live-krishna/token', optionalAuth, async (req: AuthRequest, res) 
   if (!req.user) {
     res.status(403).json({
       code: 'PREMIUM_REQUIRED',
-      error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+      error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹99/month.',
     });
     return;
   }
@@ -157,7 +157,7 @@ app.post('/api/live-krishna/token', optionalAuth, async (req: AuthRequest, res) 
     if (!entitlement.liveCallEnabled) {
       res.status(403).json({
         code: 'PREMIUM_REQUIRED',
-        error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹49/month.',
+        error: 'Live Voice Call with Krishna is included in Sarathi Premium plans starting at ₹99/month.',
       });
       return;
     }
@@ -1164,7 +1164,7 @@ app.post('/api/ask-krishna', optionalAuth, async (req: AuthRequest, res) => {
           limit: allowance.limit,
           error: allowance.isPremium
             ? `You have used all ${allowance.limit} Ask Krishna questions on your plan today. Return tomorrow for a fresh allowance.`
-            : 'You have used your 3 free daily Ask Krishna messages. Return tomorrow or upgrade starting at ₹49/month for up to 60 messages/day and Live Voice Call.',
+            : 'You have used your 3 free daily Ask Krishna messages. Return tomorrow or upgrade starting at ₹99/month for up to 60 messages/day and Live Voice Call.',
         });
         return;
       }
