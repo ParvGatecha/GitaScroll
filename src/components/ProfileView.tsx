@@ -147,18 +147,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="h-full overflow-y-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 pt-6 space-y-6">
-        {/* Profile Header Card */}
-        <section className="rounded-3xl p-6 sm:p-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Personalized "Welcome back" Sanctuary Header */}
+        <section className="rounded-xl p-6 sm:p-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <p className="text-xs font-medium tracking-[0.14em] text-[var(--accent-gold)]">
-              {user ? 'CLOUD SYNCED ACCOUNT' : 'GUEST SANCTUARY'}
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-gold)]">
+              {user ? 'WELCOME BACK · CLOUD SYNCED' : 'WELCOME BACK · GUEST SANCTUARY'}
             </p>
             <h1 className="font-display text-3xl font-semibold">
               {user ? user.displayName : copy.profile.guestMode}
             </h1>
             <p className="text-sm text-[var(--text-secondary)] max-w-xl">
-              {user ? user.email : copy.profile.guestSub}
+              {user ? user.email : 'Continue where you left off. Your reading journey, streaks, and notes stay saved here.'}
             </p>
+            {readVerses.length > 0 && (
+              <div className="pt-2 flex flex-wrap items-center gap-3 text-xs">
+                <span className="text-[var(--text-muted)]">Last read:</span>
+                {(() => {
+                  const last = readVerses[readVerses.length - 1];
+                  const [chStr, vStr] = last.split(':');
+                  const ch = Number(chStr);
+                  const vn = Number(vStr);
+                  if (!Number.isInteger(ch) || !Number.isInteger(vn)) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => onOpenVerseInReader(ch, vn)}
+                      className="px-3 py-1 rounded-full bg-[var(--brand-forest-soft)] text-[var(--brand-forest)] font-semibold hover:underline"
+                    >
+                      Continue at BG {ch}.{vn} →
+                    </button>
+                  );
+                })()}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -166,7 +187,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="min-h-[46px] px-5 py-2.5 rounded-2xl border border-[var(--border-subtle)] text-sm font-medium flex items-center gap-2 hover:border-[#D6AD69]/60 transition-colors"
+                className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[var(--border-strong)] text-sm font-medium flex items-center gap-2 hover:border-[var(--accent-gold)] transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 {copy.profile.signOut}
@@ -175,12 +196,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#D6AD69] text-[#101B30] text-sm font-semibold flex items-center gap-2 hover:bg-[#e5c182] transition-colors"
+                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[var(--brand-forest)] text-[#FAF7F0] text-sm font-semibold flex items-center gap-2 hover:bg-[var(--brand-forest-hover)] transition-colors"
               >
                 <LogIn className="w-4 h-4" />
                 {copy.profile.signIn}
               </button>
             )}
+          </div>
+        </section>
+
+        {/* Weekly Reading Rhythm (calm, non-gamified) */}
+        <section className="rounded-xl p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold">This Week’s Reading Rhythm</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Quiet consistency matters more than speed. Aim for {preferences.dailyGoal} verses a day.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {Array.from({ length: 7 }, (_, i) => {
+              const d = new Date();
+              d.setDate(d.getDate() - (6 - i));
+              const iso = d.toISOString().slice(0, 10);
+              const label = d.toLocaleDateString('en-US', { weekday: 'narrow' });
+              const active = readingDates.includes(iso);
+              return (
+                <div key={iso} className="flex flex-col items-center gap-1" title={`${iso}${active ? ' · read' : ''}`}>
+                  <span
+                    className={`w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-semibold ${
+                      active
+                        ? 'bg-[var(--brand-forest)] border-[var(--brand-forest)] text-[#FAF7F0]'
+                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
 

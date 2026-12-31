@@ -293,7 +293,7 @@ export async function getOrCreateProfile(
     // Ensure default subscription & notification preferences exist
     await db
       .insert(subscriptions)
-      .values({ userId: profile.id, tier: 'free', provider: 'revenuecat', status: 'inactive' })
+      .values({ userId: profile.id, tier: 'free', provider: 'razorpay', status: 'inactive' })
       .onConflictDoNothing();
 
     await db
@@ -611,7 +611,7 @@ export async function getUserFullState(userId: string) {
 
     return {
       profile,
-      subscription: sub ?? { tier: 'free', status: 'inactive', provider: 'revenuecat' },
+      subscription: sub ?? { tier: 'free', status: 'inactive', provider: 'razorpay' },
       notifications: notif ?? {
         enabled: false,
         reminderTime: '07:00',

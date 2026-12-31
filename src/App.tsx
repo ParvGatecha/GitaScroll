@@ -43,6 +43,12 @@ import {
 import { AdminImportModal } from './components/AdminImportModal.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import { EditorialHeader } from './components/EditorialHeader.tsx';
+import { EditorialFooter } from './components/EditorialFooter.tsx';
+import { HomePage } from './components/HomePage.tsx';
+import { SeoPages } from './components/SeoPages.tsx';
+import { navigateTo, parseRoute, type AppRoute } from './lib/router.ts';
+import { applySeoMeta, buildBreadcrumbJsonLd } from './lib/seo.ts';
 
 const PREFS_KEY = 'gitascroll_prefs_v1';
 const LIB_KEY = 'gitascroll_library_v1';
@@ -64,10 +70,10 @@ const DEFAULT_PREFS: UserPreferences = {
   audioVoice: 'Kore',
   audioAutoScroll: false,
   interests: ['karma', 'peace'],
-  theme: 'dark',
+  theme: 'light',
   fontSize: 18,
   dailyGoal: 5,
-  onboardingCompleted: false,
+  onboardingCompleted: true,
   notifications: {
     enabled: false,
     reminderTime: '07:00',
@@ -157,10 +163,222 @@ export default function App() {
     readLocal(FEED_STATE_KEY, DEFAULT_FEED_STATE),
   );
 
+  // URL Route (History API) — powers editorial homepage, app views, and 730+ SEO pages
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined'
+      ? parseRoute(window.location.pathname, window.location.search)
+      : { kind: 'home' },
+  );
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(parseRoute(window.location.pathname, window.location.search));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // Active Navigation & Modals (restored from persisted feedState)
-  const [activeTab, setActiveTab] = useState<NavTab>(() => feedState.activeTab || 'discover');
-  const [readerChapter, setReaderChapter] = useState<number | null>(() => feedState.readerChapter ?? null);
-  const [readerHighlightVerse, setReaderHighlightVerse] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    if (route.kind === 'discover') return 'discover';
+    if (route.kind === 'read') return 'read';
+    if (route.kind === 'daily') return 'daily';
+    if (route.kind === 'ask') return 'ask';
+    if (route.kind === 'profile') return 'profile';
+    return feedState.activeTab || 'discover';
+  });
+  const [readerChapter, setReaderChapter] = useState<number | null>(() =>
+    route.kind === 'read' && route.chapter ? route.chapter : feedState.readerChapter ?? null,
+  );
+  const [readerHighlightVerse, setReaderHighlightVerse] = useState<number | null>(() =>
+    route.kind === 'read' && route.verse ? route.verse : null,
+  );
+
+  // Sync tab when URL changes via History API
+  useEffect(() => {
+    if (route.kind === 'discover') setActiveTab('discover');
+    else if (route.kind === 'read') {
+      setActiveTab('read');
+      if (route.chapter) setReaderChapter(route.chapter);
+      if (route.verse) setReaderHighlightVerse(route.verse);
+    } else if (route.kind === 'daily') setActiveTab('daily');
+    else if (route.kind === 'ask') setActiveTab('ask');
+    else if (route.kind === 'profile') setActiveTab('profile');
+  }, [route]);
+
+  // Dynamic SEO metadata + canonical + JSON-LD per route
+  useEffect(() => {
+    if (route.kind === 'home') {
+      applySeoMeta({
+        title: 'GitaScroll — Find Clarity in the Wisdom of the Bhagavad Gita',
+        description:
+          'Explore all 701 verses of the Bhagavad Gita across 18 chapters in Sanskrit, Hindi, and English. Daily wisdom, distraction-free reading, reflection journal, and Ask Krishna AI.',
+        canonicalPath: '/',
+      });
+    } else if (route.kind === 'gita-guide') {
+      applySeoMeta({
+        title: 'What is the Bhagavad Gita? Complete Guide | GitaScroll',
+        description:
+          'Learn what the Bhagavad Gita is, how many verses it contains, its core teaching on Karma Yoga, and how to apply its wisdom in everyday modern life.',
+        canonicalPath: '/bhagavad-gita',
+        type: 'article',
+        jsonLd: [
+          buildBreadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Bhagavad Gita Guide', path: '/bhagavad-gita' },
+          ]),
+          {
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'What is the Bhagavad Gita?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'The Bhagavad Gita is a 701-verse Sanskrit dialogue between Prince Arjuna and Lord Krishna exploring dharma, karma yoga, bhakti, and clarity of mind.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'How many verses are in the Bhagavad Gita?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'The classical recension on GitaScroll contains 18 chapters and 701 verses in Sanskrit, Hindi, and English.',
+                },
+              },
+            ],
+          },
+        ],
+      });
+    } else if (route.kind === 'chapters') {
+      applySeoMeta({
+        title: 'All 18 Chapters of the Bhagavad Gita | GitaScroll',
+        description:
+          'Browse all 18 chapters of the Bhagavad Gita with Sanskrit names, English summaries, verse counts, and progress tracking.',
+        canonicalPath: '/bhagavad-gita/chapters',
+        jsonLd: buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Bhagavad Gita', path: '/bhagavad-gita' },
+          { name: '18 Chapters', path: '/bhagavad-gita/chapters' },
+        ]),
+      });
+    } else if (route.kind === 'chapter-seo') {
+      const ch = chapters.find((c) => c.chapterNumber === route.chapterNumber);
+      applySeoMeta({
+        title: ch
+          ? `Bhagavad Gita Chapter ${ch.chapterNumber}: ${ch.titleEnglish} | GitaScroll`
+          : `Bhagavad Gita Chapter ${route.chapterNumber} | GitaScroll`,
+        description:
+          ch?.summaryEnglish?.slice(0, 160) ||
+          `Read all verses of Bhagavad Gita Chapter ${route.chapterNumber} in Sanskrit, Hindi, and English with meanings and reflections.`,
+        canonicalPath: `/bhagavad-gita/chapter-${route.chapterNumber}`,
+        type: 'article',
+        jsonLd: buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Chapters', path: '/bhagavad-gita/chapters' },
+          {
+            name: `Chapter ${route.chapterNumber}`,
+            path: `/bhagavad-gita/chapter-${route.chapterNumber}`,
+          },
+        ]),
+      });
+    } else if (route.kind === 'verse-seo') {
+      const v = verses.find(
+        (item) =>
+          item.chapterNumber === route.chapterNumber &&
+          item.verseNumber === route.verseNumber,
+      );
+      const en = v?.translations.find((t) => t.language === 'en')?.text ?? '';
+      applySeoMeta({
+        title: `Bhagavad Gita ${route.chapterNumber}.${route.verseNumber} — Meaning & Reflection | GitaScroll`,
+        description: en
+          ? `BG ${route.chapterNumber}.${route.verseNumber}: ${en.slice(0, 140)}`
+          : `Read Bhagavad Gita Chapter ${route.chapterNumber}, Verse ${route.verseNumber} in Sanskrit, Hindi, and English.`,
+        canonicalPath: `/bhagavad-gita/chapter-${route.chapterNumber}/verse-${route.verseNumber}`,
+        type: 'article',
+        jsonLd: [
+          buildBreadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            {
+              name: `Chapter ${route.chapterNumber}`,
+              path: `/bhagavad-gita/chapter-${route.chapterNumber}`,
+            },
+            {
+              name: `Verse ${route.verseNumber}`,
+              path: `/bhagavad-gita/chapter-${route.chapterNumber}/verse-${route.verseNumber}`,
+            },
+          ]),
+          {
+            '@type': 'Article',
+            headline: `Bhagavad Gita ${route.chapterNumber}.${route.verseNumber} Meaning & Reflection`,
+            inLanguage: ['en', 'hi', 'sa'],
+          },
+        ],
+      });
+    } else if (route.kind === 'verse-of-day') {
+      applySeoMeta({
+        title: 'Bhagavad Gita Verse of the Day | GitaScroll',
+        description:
+          'Read today’s Bhagavad Gita verse with original Sanskrit, Hindi and English translations, reflection, and a shareable wisdom card.',
+        canonicalPath: '/verse-of-the-day',
+      });
+    } else if (route.kind === 'verses-hub') {
+      applySeoMeta({
+        title: 'Search Bhagavad Gita Verses by Theme | GitaScroll',
+        description:
+          'Explore Bhagavad Gita verses about overthinking, karma, failure, attachment, peace, purpose, and emotions.',
+        canonicalPath: '/verses',
+      });
+    } else if (route.kind === 'lang-hub') {
+      applySeoMeta({
+        title:
+          route.language === 'hi'
+            ? 'श्रीमद्भगवद्गीता हिंदी में — सभी 18 अध्याय | GitaScroll'
+            : 'Bhagavad Gita in English — All 18 Chapters | GitaScroll',
+        description:
+          route.language === 'hi'
+            ? 'सभी 18 अध्याय और 701 श्लोक मूल संस्कृत, सरल हिंदी अर्थ और व्याख्या के साथ।'
+            : 'Read all 18 chapters and 701 verses of the Bhagavad Gita in clear English with Sanskrit and practical reflections.',
+        canonicalPath:
+          route.language === 'hi' ? '/bhagavad-gita-in-hindi' : '/bhagavad-gita-in-english',
+      });
+    } else if (route.kind === 'ask') {
+      applySeoMeta({
+        title: 'Ask Krishna AI — Bhagavad Gita Guidance | GitaScroll',
+        description:
+          'Ask life questions and explore answers inspired by authentic Bhagavad Gita verses via calm chat or live voice conversation.',
+        canonicalPath: '/ask-krishna',
+      });
+    } else if (route.kind === 'about') {
+      applySeoMeta({
+        title: 'About GitaScroll — Sources & Philosophy',
+        description:
+          'Learn how GitaScroll brings together verified Bhagavad Gita translations, calm editorial reading, and retrieval-grounded AI reflection.',
+        canonicalPath: '/about',
+      });
+    } else if (route.kind === 'discover') {
+      applySeoMeta({
+        title: 'Discover Verses — GitaScroll',
+        description:
+          'Scroll through all 701 Bhagavad Gita verses sequentially or by theme with audio recitation in Sanskrit, Hindi, and English.',
+        canonicalPath: '/discover',
+      });
+    } else if (route.kind === 'read') {
+      applySeoMeta({
+        title: 'Chapter Reader — GitaScroll',
+        description:
+          'Distraction-free Bhagavad Gita chapter reader with adjustable typography, light/dark/parchment themes, and audio playback.',
+        canonicalPath: '/read',
+      });
+    } else if (route.kind === 'daily') {
+      applySeoMeta({
+        title: 'Daily Wisdom & Reading Journeys — GitaScroll',
+        description:
+          'Build a calm daily Bhagavad Gita reading rhythm with curated journeys, streaks, and daily verses.',
+        canonicalPath: '/daily',
+      });
+    }
+  }, [route, chapters, verses]);
   const [askPrefillVerse, setAskPrefillVerse] = useState<VerseData | null>(null);
   const [shareModalVerse, setShareModalVerse] = useState<VerseData | null>(null);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -581,23 +799,23 @@ export default function App() {
   // Loading & Error States
   if (bootLoading) {
     return (
-      <div className="min-h-screen bg-[#101B30] text-[#F9F5ED] flex flex-col items-center justify-center p-6 gap-4">
-        <div className="w-10 h-10 rounded-full border-2 border-[#D6AD69] border-t-transparent animate-spin" />
-        <p className="font-display text-xl text-[#D6AD69]">GitaScroll</p>
-        <p className="text-xs text-[#9BA7BC]">Opening sacred scriptures...</p>
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col items-center justify-center p-6 gap-4">
+        <div className="w-10 h-10 rounded-full border-2 border-[var(--brand-forest)] border-t-transparent animate-spin" />
+        <p className="font-display text-2xl text-[var(--brand-forest)]">GitaScroll</p>
+        <p className="text-xs text-[var(--text-muted)]">Opening timeless wisdom...</p>
       </div>
     );
   }
 
   if (bootError) {
     return (
-      <div className="min-h-screen bg-[#101B30] text-[#F9F5ED] flex flex-col items-center justify-center p-6 text-center gap-4">
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col items-center justify-center p-6 text-center gap-4">
         <h1 className="font-display text-2xl font-semibold">Unable to Load Scripture Library</h1>
-        <p className="text-sm text-[#D4CFC5] max-w-md">{bootError}</p>
+        <p className="text-sm text-[var(--text-secondary)] max-w-md">{bootError}</p>
         <button
           type="button"
           onClick={() => void loadBootstrap()}
-          className="min-h-[46px] px-6 py-2.5 rounded-2xl bg-[#D6AD69] text-[#101B30] font-semibold text-sm flex items-center gap-2"
+          className="min-h-[46px] px-6 py-2.5 rounded-lg bg-[var(--brand-forest)] text-[#FAF7F0] font-semibold text-sm flex items-center gap-2"
         >
           <RefreshCw className="w-4 h-4" />
           Try Again
@@ -606,7 +824,126 @@ export default function App() {
     );
   }
 
-  // Onboarding Screen Flow (unless completed or ?autostart=1)
+  const isEditorialPage =
+    route.kind === 'home' ||
+    route.kind === 'gita-guide' ||
+    route.kind === 'chapters' ||
+    route.kind === 'chapter-seo' ||
+    route.kind === 'verse-seo' ||
+    route.kind === 'verses-hub' ||
+    route.kind === 'verse-of-day' ||
+    route.kind === 'lang-hub' ||
+    route.kind === 'about';
+
+  // Full-screen scrollable Editorial Homepage & Indexable SEO / AEO Pages
+  if (isEditorialPage) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <EditorialHeader
+          currentPath={typeof window !== 'undefined' ? window.location.pathname : '/'}
+          theme={preferences.theme}
+          isSignedIn={Boolean(user)}
+          onToggleTheme={() =>
+            updatePreferences({
+              theme: preferences.theme === 'dark' ? 'light' : 'dark',
+            })
+          }
+          onSignIn={() => void handleSignIn()}
+        />
+
+        <main className="flex-1">
+          {route.kind === 'home' ? (
+            <HomePage
+              chapters={chapters}
+              verses={verses}
+              daily={daily}
+              bookmarks={library.bookmarks}
+              readVerses={library.readVerses}
+              readingDates={library.readingDates}
+              journalsCount={library.journals.length}
+              dailyGoal={preferences.dailyGoal}
+              onToggleBookmark={handleToggleBookmark}
+              onShareVerse={(v) => setShareModalVerse(v)}
+              onAskQuestion={(q) => {
+                const synthVerse: VerseData = {
+                  id: 'prompt-seed',
+                  chapterNumber: 2,
+                  verseNumber: 47,
+                  canonicalIndex: 94,
+                  sanskrit: '',
+                  transliteration: '',
+                  speaker: 'Krishna',
+                  artworkKey: 'flute',
+                  reviewStatus: 'verified',
+                  sourceAttribution: 'GitaScroll',
+                  translations: [{ language: 'en', translator: '', text: q, license: '', isDefault: true }],
+                  explanations: [],
+                  topics: [],
+                };
+                setAskPrefillVerse(synthVerse);
+                navigateTo('/ask-krishna');
+              }}
+            />
+          ) : (
+            <SeoPages
+              route={route}
+              chapters={chapters}
+              verses={verses}
+              daily={daily}
+              bookmarks={library.bookmarks}
+              readVerses={library.readVerses}
+              audioLanguage={preferences.audioLanguage}
+              audioVoice={preferences.audioVoice}
+              onToggleBookmark={handleToggleBookmark}
+              onMarkRead={(v) => handleRecordRead(v, 'reader')}
+              onShareVerse={(v) => setShareModalVerse(v)}
+              onAskAboutVerse={(v) => {
+                handleAskAboutVerse(v);
+                navigateTo('/ask-krishna');
+              }}
+              onAudioError={showToast}
+            />
+          )}
+        </main>
+
+        <EditorialFooter />
+
+        {shareModalVerse && (
+          <ShareCardModal
+            verse={shareModalVerse}
+            appLanguage={preferences.appLanguage}
+            onClose={() => setShareModalVerse(null)}
+          />
+        )}
+
+        {showPaywall && (
+          <PremiumPaywallModal
+            plans={plans}
+            isSignedIn={Boolean(user)}
+            isPremium={isPremium}
+            userEmail={user?.email}
+            userName={user?.displayName}
+            onSignIn={() => void handleSignIn()}
+            onSubscriptionVerified={(active) => setIsPremium(active)}
+            onClose={() => setShowPaywall(false)}
+          />
+        )}
+
+        <OfflineIndicator />
+
+        {toastMsg && (
+          <div
+            role="status"
+            className="fixed bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-xl bg-[var(--brand-forest)] text-[#FAF7F0] shadow-xl text-xs font-medium max-w-xs"
+          >
+            {toastMsg}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Onboarding Screen Flow (only inside app workspace if explicitly unset)
   if (!preferences.onboardingCompleted) {
     return (
       <OnboardingFlow
@@ -640,10 +977,10 @@ export default function App() {
           <div className="px-3">
             <button
               type="button"
-              onClick={() => setActiveTab('discover')}
+              onClick={() => navigateTo('/')}
               className="flex items-center gap-2.5 text-left"
             >
-              <div className="w-9 h-9 rounded-xl bg-[#D6AD69]/15 border border-[#D6AD69]/40 flex items-center justify-center text-[#D6AD69] shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[var(--brand-forest)] flex items-center justify-center text-[#FAF7F0] shrink-0">
                 <BookOpen className="w-4 h-4" />
               </div>
               <span className="font-display text-xl font-semibold tracking-tight whitespace-nowrap">
@@ -660,11 +997,16 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    const targetPath =
+                      item.id === 'ask' ? '/ask-krishna' : `/${item.id}`;
+                    navigateTo(targetPath);
+                  }}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-[#D6AD69] text-[#101B30] font-semibold'
+                      ? 'bg-[var(--brand-forest)] text-[#FAF7F0] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -696,7 +1038,7 @@ export default function App() {
               type="button"
               onClick={() =>
                 updatePreferences({
-                  theme: preferences.theme === 'dark' ? 'parchment' : 'dark',
+                  theme: preferences.theme === 'dark' ? 'light' : 'dark',
                 })
               }
               aria-label="Toggle reading theme"
@@ -709,6 +1051,15 @@ export default function App() {
               )}
             </button>
           </div>
+
+          <footer className="flex flex-col items-center gap-2 pt-1">
+            <a href="https://swapfire.co/p/gitascroll?ref=badge" rel="sponsored noopener">
+              <img src="https://swapfire.co/badge/gitascroll.svg" alt="GitaScroll on Swapfire" height="44" />
+            </a>
+            <a href="https://nicklaunches.com/products/gitascroll/" target="_blank" rel="noopener">
+              <img src="https://nicklaunches.com/badges/featured-dark.png" alt="GitaScroll on Nick Launches" width="244" height="56" />
+            </a>
+          </footer>
         </div>
       </aside>
 

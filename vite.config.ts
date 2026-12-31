@@ -24,9 +24,9 @@ export default defineConfig(() => {
           name: 'GitaScroll — Ancient Wisdom',
           short_name: 'GitaScroll',
           description:
-            'Ancient Wisdom. Modern Life. Explore the Bhagavad Gita in Sanskrit, Hindi, and English with vertical verse discovery, chapter reader, daily wisdom, and Ask Krishna.',
-          theme_color: '#101B30',
-          background_color: '#101B30',
+            'Ancient Wisdom. Modern Experience. Explore all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English with Daily Wisdom and Ask Krishna.',
+          theme_color: '#18362B',
+          background_color: '#FAF7F0',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -53,9 +53,11 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

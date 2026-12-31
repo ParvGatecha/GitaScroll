@@ -393,16 +393,21 @@ export const AskKrishnaView: React.FC<AskKrishnaViewProps> = ({
                   className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[90%] sm:max-w-[82%] rounded-3xl px-5 py-4 space-y-3 ${
+                    className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-5 py-4 space-y-3 ${
                       msg.role === 'user'
-                        ? 'bg-[#D6AD69] text-[#101B30] font-medium'
+                        ? 'bg-[var(--brand-forest)] text-[#FAF7F0] font-medium'
                         : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]'
                     }`}
                   >
                     {msg.role === 'assistant' && (
-                      <div className="flex items-center gap-2 text-xs text-[var(--accent-gold)] font-medium">
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Ask Krishna · AI Companion</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--accent-gold)] font-medium">
+                        <span className="flex items-center gap-1.5">
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          Ask Krishna · AI Reflection
+                        </span>
+                        <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                          Inspired by the Gita · Not a substitute for teachers
+                        </span>
                       </div>
                     )}
                     <div className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line">

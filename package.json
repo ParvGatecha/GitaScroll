@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-seo.mjs",
     "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server-dist/server.mjs",
     "build:amplify": "npm run build:server && npx @aws-amplifygen3/adapter-nodejs build --entrypoint server-dist/server.mjs --route /api --static-dir dist",
     "preview": "vite preview",

@@ -1,28 +1,80 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>GitaScroll — Ancient Wisdom. Modern Life.</title>
-    <meta name="description" content="Ancient Wisdom. Modern Life — An immersive Bhagavad Gita scrolling feed, 18-chapter multilingual reader, Daily Wisdom, and Ask Krishna AI companion." />
-    <meta property="og:title" content="GitaScroll — Ancient Wisdom. Modern Life." />
-    <meta property="og:description" content="Explore the Bhagavad Gita in Sanskrit, Hindi, and English with vertical verse discovery, traditional chapter reading, daily wisdom, and Ask Krishna." />
+    <title>GitaScroll — Find Clarity in the Wisdom of the Bhagavad Gita</title>
+    <meta name="description" content="Explore all 701 verses of the Bhagavad Gita across 18 chapters in Sanskrit, Hindi, and English. Daily wisdom, distraction-free reading, personal reflection, and Ask Krishna AI guidance." />
+    <meta name="keywords" content="Bhagavad Gita, Bhagavad Gita in English, Bhagavad Gita in Hindi, Bhagavad Gita verses, Bhagavad Gita 700 verses, Bhagavad Gita meaning, Bhagavad Gita daily wisdom, Ask Krishna" />
+    <link rel="canonical" href="https://gitascroll.amplify.app/" />
+    <meta property="og:site_name" content="GitaScroll" />
+    <meta property="og:title" content="GitaScroll — Find Clarity in the Wisdom of the Bhagavad Gita" />
+    <meta property="og:description" content="Ancient Wisdom. Modern Experience. Explore 701 timeless verses in Sanskrit, Hindi, and English with Daily Wisdom, reflection journals, and Ask Krishna AI." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gitascroll.amplify.app/" />
+    <meta property="og:image" content="https://gitascroll.amplify.app/pwa-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#101B30" />
+    <meta name="twitter:title" content="GitaScroll — Ancient Wisdom. Modern Experience." />
+    <meta name="twitter:description" content="Explore all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English, with Daily Wisdom and Ask Krishna AI." />
+    <meta name="twitter:image" content="https://gitascroll.amplify.app/pwa-512x512.png" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#18362B" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="GitaScroll" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+    <script type="application/ld+json" id="gitascroll-static-ld">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "GitaScroll",
+            "url": "https://gitascroll.amplify.app",
+            "logo": "https://gitascroll.amplify.app/pwa-512x512.png",
+            "description": "A modern digital reading experience for exploring all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English."
+          },
+          {
+            "@type": "WebSite",
+            "name": "GitaScroll",
+            "url": "https://gitascroll.amplify.app",
+            "inLanguage": ["en", "hi", "sa"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://gitascroll.amplify.app/verses?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
-  <body class="bg-[#101B30] text-[#F9F5ED] antialiased selection:bg-[#D6AD69]/30 selection:text-[#F9F5ED]">
+  <body class="bg-[#FAF7F0] text-[#1F2421] antialiased selection:bg-[#D6AD69]/30 selection:text-[#1F2421]">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#1F2421;background:#FAF7F0;">
+        <h1>GitaScroll — Find Clarity in the Wisdom of the Bhagavad Gita</h1>
+        <p>Explore all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English with Daily Wisdom, personal reflections, and Ask Krishna AI guidance.</p>
+        <nav aria-label="Primary links">
+          <ul>
+            <li><a href="/bhagavad-gita">What is the Bhagavad Gita?</a></li>
+            <li><a href="/bhagavad-gita/chapters">All 18 Chapters</a></li>
+            <li><a href="/verse-of-the-day">Verse of the Day</a></li>
+            <li><a href="/verses">Explore Verses by Theme</a></li>
+            <li><a href="/bhagavad-gita-in-english">Bhagavad Gita in English</a></li>
+            <li><a href="/bhagavad-gita-in-hindi">श्रीमद्भगवद्गीता हिंदी में</a></li>
+            <li><a href="/ask-krishna">Ask Krishna AI</a></li>
+            <li><a href="/about">About GitaScroll</a></li>
+          </ul>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
