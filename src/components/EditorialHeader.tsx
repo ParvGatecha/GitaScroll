@@ -38,7 +38,7 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--glass-highlight)]">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <a
           href="/"

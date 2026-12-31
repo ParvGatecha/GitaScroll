@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'GitaScroll',
           description:
             'Ancient Wisdom. Modern Experience. Explore all 18 chapters and 701 verses of the Bhagavad Gita in Sanskrit, Hindi, and English with Daily Wisdom and Ask Krishna.',
-          theme_color: '#18362B',
-          background_color: '#FAF7F0',
+          theme_color: '#0B1932',
+          background_color: '#081224',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',

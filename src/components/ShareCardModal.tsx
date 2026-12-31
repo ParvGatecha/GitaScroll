@@ -32,12 +32,12 @@ const FORMAT_META: Record<CardFormat, { label: string; width: number; height: nu
 };
 
 const TEMPLATES: Array<{ id: CardTemplate; label: string; swatch: string }> = [
-  { id: 'minimal-ivory', label: 'Minimal Ivory', swatch: '#FAF7F0' },
-  { id: 'divine-gold', label: 'Divine Gold', swatch: '#F5E9C8' },
-  { id: 'nature', label: 'Nature', swatch: '#2D4F40' },
-  { id: 'modern-editorial', label: 'Modern Editorial', swatch: '#FFFFFF' },
-  { id: 'dark-premium', label: 'Dark Premium', swatch: '#0E1F18' },
-  { id: 'traditional', label: 'Traditional', swatch: '#EEDDBB' },
+  { id: 'minimal-ivory', label: 'Celestial Mist', swatch: '#EAF2FC' },
+  { id: 'divine-gold', label: 'Sapphire Gold', swatch: '#DCE8FA' },
+  { id: 'nature', label: 'Aurora Ocean', swatch: '#143866' },
+  { id: 'modern-editorial', label: 'Modern Blue', swatch: '#FFFFFF' },
+  { id: 'dark-premium', label: 'Midnight Glass', swatch: '#081224' },
+  { id: 'traditional', label: 'Royal Indigo', swatch: '#1A2D5C' },
 ];
 
 function wrapCanvasText(
@@ -71,7 +71,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [template, setTemplate] = useState<CardTemplate>('minimal-ivory');
+  const [template, setTemplate] = useState<CardTemplate>('dark-premium');
   const [format, setFormat] = useState<CardFormat>('ig-post');
   const [langMode, setLangMode] = useState<ShareLangMode>(appLanguage === 'hi' ? 'sa-hi' : 'sa-en');
   const [textScale, setTextScale] = useState<number>(100);
@@ -105,78 +105,88 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Palette & Background per template
-      const isDark = template === 'dark-premium' || template === 'nature';
-      let accent = '#9A6F26';
-      let primary = '#1F2421';
-      let secondary = '#4A524D';
-      let muted = '#6C756F';
+      // Palette & Background per template (pure Celestial Blue family)
+      const isDark = template === 'dark-premium' || template === 'nature' || template === 'traditional';
+      let accent = '#9E7324';
+      let primary = '#0D1E38';
+      let secondary = '#2F496E';
+      let muted = '#567096';
 
       if (template === 'minimal-ivory') {
-        ctx.fillStyle = '#FAF7F0';
+        const g = ctx.createLinearGradient(0, 0, width, height);
+        g.addColorStop(0, '#F0F6FE');
+        g.addColorStop(1, '#DCE9FB');
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-        accent = '#18362B';
+        accent = '#13315C';
       } else if (template === 'divine-gold') {
         const g = ctx.createLinearGradient(0, 0, width, height);
-        g.addColorStop(0, '#FCF8EE');
-        g.addColorStop(0.5, '#F5E9CB');
-        g.addColorStop(1, '#EEDBAE');
+        g.addColorStop(0, '#ECF3FD');
+        g.addColorStop(0.55, '#D7E6FB');
+        g.addColorStop(1, '#C5D9F7');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-        accent = '#9B6B1B';
-        primary = '#281F12';
-        secondary = '#56452B';
-        muted = '#7A6542';
+        accent = '#9B6F1E';
+        primary = '#0D1E38';
+        secondary = '#27436A';
+        muted = '#4B678F';
       } else if (template === 'nature') {
         const g = ctx.createLinearGradient(0, 0, 0, height);
-        g.addColorStop(0, '#1B3A2E');
-        g.addColorStop(0.55, '#2E5644');
-        g.addColorStop(1, '#142921');
+        g.addColorStop(0, '#0B1D3B');
+        g.addColorStop(0.5, '#17427A');
+        g.addColorStop(1, '#0A1930');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-        // Subtle serene layered hills silhouette at bottom
-        ctx.fillStyle = 'rgba(214, 173, 105, 0.12)';
+        // Subtle celestial aurora wave silhouette
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.16)';
         ctx.beginPath();
         ctx.moveTo(0, height * 0.84);
-        ctx.quadraticCurveTo(width * 0.3, height * 0.74, width * 0.65, height * 0.82);
-        ctx.quadraticCurveTo(width * 0.85, height * 0.86, width, height * 0.79);
+        ctx.quadraticCurveTo(width * 0.3, height * 0.72, width * 0.65, height * 0.82);
+        ctx.quadraticCurveTo(width * 0.85, height * 0.86, width, height * 0.78);
         ctx.lineTo(width, height);
         ctx.lineTo(0, height);
         ctx.closePath();
         ctx.fill();
-        accent = '#E4C483';
-        primary = '#FAF7F0';
-        secondary = 'rgba(250, 247, 240, 0.86)';
-        muted = 'rgba(250, 247, 240, 0.64)';
+        accent = '#DFBA74';
+        primary = '#F1F5FC';
+        secondary = 'rgba(241, 245, 252, 0.88)';
+        muted = 'rgba(191, 219, 254, 0.72)';
       } else if (template === 'modern-editorial') {
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#F7FAFF';
         ctx.fillRect(0, 0, width, height);
-        ctx.fillStyle = '#18362B';
+        ctx.fillStyle = '#1D4ED8';
         ctx.fillRect(0, 0, 20, height);
-        accent = '#B35F38';
-        primary = '#1A1D1B';
-        secondary = '#464D49';
+        accent = '#1D4ED8';
+        primary = '#0D1E38';
+        secondary = '#2F496E';
       } else if (template === 'dark-premium') {
         const g = ctx.createLinearGradient(0, 0, width, height);
-        g.addColorStop(0, '#0C1B15');
-        g.addColorStop(0.55, '#163026');
-        g.addColorStop(1, '#09140F');
+        g.addColorStop(0, '#071124');
+        g.addColorStop(0.5, '#10254A');
+        g.addColorStop(1, '#08152C');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-        accent = '#D6AD69';
-        primary = '#F8F3E8';
-        secondary = 'rgba(248, 243, 232, 0.84)';
-        muted = 'rgba(214, 173, 105, 0.72)';
+        // Soft aurora glow
+        const orb = ctx.createRadialGradient(width * 0.8, height * 0.2, 40, width * 0.8, height * 0.2, width * 0.7);
+        orb.addColorStop(0, 'rgba(59, 130, 246, 0.28)');
+        orb.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = orb;
+        ctx.fillRect(0, 0, width, height);
+        accent = '#DFBA74';
+        primary = '#F1F5FC';
+        secondary = 'rgba(226, 236, 252, 0.88)';
+        muted = 'rgba(147, 197, 253, 0.72)';
       } else if (template === 'traditional') {
         const g = ctx.createLinearGradient(0, 0, 0, height);
-        g.addColorStop(0, '#F5E7C9');
-        g.addColorStop(1, '#E8D3A8');
+        g.addColorStop(0, '#132450');
+        g.addColorStop(0.5, '#1D336B');
+        g.addColorStop(1, '#0E1C40');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
-        accent = '#9B4624';
-        primary = '#2D1F14';
-        secondary = '#563D29';
-        muted = '#785B40';
+        accent = '#E6C27A';
+        primary = '#F5F7FC';
+        secondary = 'rgba(229, 236, 252, 0.88)';
+        muted = 'rgba(180, 200, 240, 0.74)';
       }
 
       // Architectural frame

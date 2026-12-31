@@ -1,70 +1,90 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Default Editorial Light Theme — Warm Ivory, Deep Forest Green, Muted Saffron & Antique Gold */
+/* ==========================================================================
+   GitaScroll Design System — Celestial Blue (Aurora UI + Liquid Glass + Minimalist)
+   Pure cohesive blue family across all 3 reading modes with starlight gold accents.
+   ========================================================================== */
+
+/* Light Mode — Celestial Sky Daylight Blue (Liquid Glass) */
 :root {
-  --bg-canvas: #FAF7F0;
-  --bg-surface: #FFFDF8;
-  --bg-surface-elevated: #F1ECE0;
-  --bg-hero-tint: #F3EEE2;
-  --border-subtle: rgba(24, 54, 43, 0.11);
-  --border-strong: rgba(24, 54, 43, 0.22);
-  --text-primary: #1F2421;
-  --text-secondary: #46504A;
-  --text-muted: #646E68;
-  --brand-forest: #18362B;
-  --brand-forest-hover: #214A3B;
-  --brand-forest-soft: rgba(24, 54, 43, 0.08);
-  --accent-gold: #9A6F26;
-  --accent-gold-bright: #D6AD69;
-  --accent-gold-soft: rgba(154, 111, 38, 0.10);
-  --accent-saffron: #B35F38;
-  --accent-saffron-soft: rgba(179, 95, 56, 0.10);
-  --shadow-editorial: 0 24px 60px -28px rgba(24, 54, 43, 0.20), 0 4px 16px -8px rgba(24, 54, 43, 0.08);
+  --bg-canvas: #EAF2FC;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-elevated: rgba(220, 234, 252, 0.86);
+  --bg-hero-tint: #DFEBF9;
+  --border-subtle: rgba(19, 49, 92, 0.13);
+  --border-strong: rgba(19, 49, 92, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(19, 49, 92, 0.04);
+  --text-primary: #0D1E38;
+  --text-secondary: #2F496E;
+  --text-muted: #567096;
+  --brand-forest: #13315C;
+  --brand-forest-hover: #1D4987;
+  --brand-forest-soft: rgba(29, 73, 135, 0.10);
+  --accent-sky: #2563EB;
+  --accent-gold: #9E7324;
+  --accent-gold-bright: #DFBA74;
+  --accent-gold-soft: rgba(158, 115, 36, 0.12);
+  --accent-saffron: #1D56A3;
+  --accent-saffron-soft: rgba(29, 86, 163, 0.10);
+  --aurora-1: rgba(37, 99, 235, 0.18);
+  --aurora-2: rgba(14, 165, 233, 0.14);
+  --aurora-3: rgba(99, 102, 241, 0.12);
+  --shadow-editorial: 0 24px 60px -24px rgba(13, 30, 56, 0.18), 0 8px 24px -10px rgba(37, 99, 235, 0.12), var(--glass-highlight);
 }
 
-/* Calm Deep Forest Night Reading Mode */
+/* Default Dark Mode — Midnight Sapphire Aurora Blue (Liquid Glass) */
 .dark {
-  --bg-canvas: #0E1D17;
-  --bg-surface: #142820;
-  --bg-surface-elevated: #1C352B;
-  --bg-hero-tint: #12241D;
-  --border-subtle: rgba(214, 173, 105, 0.16);
-  --border-strong: rgba(214, 173, 105, 0.30);
-  --text-primary: #F6F1E7;
-  --text-secondary: #CFC9BC;
-  --text-muted: #93A39B;
-  --brand-forest: #D6AD69;
-  --brand-forest-hover: #E5C182;
-  --brand-forest-soft: rgba(214, 173, 105, 0.12);
-  --accent-gold: #D6AD69;
-  --accent-gold-bright: #E5C182;
-  --accent-gold-soft: rgba(214, 173, 105, 0.12);
-  --accent-saffron: #D1845C;
-  --accent-saffron-soft: rgba(209, 132, 92, 0.14);
-  --shadow-editorial: 0 24px 60px -28px rgba(0, 0, 0, 0.55), 0 4px 16px -8px rgba(0, 0, 0, 0.35);
+  --bg-canvas: #081224;
+  --bg-surface: rgba(16, 33, 62, 0.66);
+  --bg-surface-elevated: rgba(25, 49, 90, 0.74);
+  --bg-hero-tint: #0B1932;
+  --border-subtle: rgba(147, 197, 253, 0.15);
+  --border-strong: rgba(147, 197, 253, 0.28);
+  --glass-highlight: inset 0 1px 0 rgba(219, 234, 254, 0.20), inset 0 -1px 0 rgba(8, 18, 36, 0.35);
+  --text-primary: #F1F5FC;
+  --text-secondary: #C4D4EB;
+  --text-muted: #8BA4C7;
+  --brand-forest: #2563EB;
+  --brand-forest-hover: #3B82F6;
+  --brand-forest-soft: rgba(59, 130, 246, 0.16);
+  --accent-sky: #60A5FA;
+  --accent-gold: #DFBA74;
+  --accent-gold-bright: #ECCD91;
+  --accent-gold-soft: rgba(223, 186, 116, 0.14);
+  --accent-saffron: #7CB4FA;
+  --accent-saffron-soft: rgba(96, 165, 250, 0.14);
+  --aurora-1: rgba(37, 99, 235, 0.28);
+  --aurora-2: rgba(14, 165, 233, 0.18);
+  --aurora-3: rgba(79, 70, 229, 0.22);
+  --shadow-editorial: 0 28px 68px -24px rgba(0, 4, 16, 0.72), 0 8px 28px -12px rgba(37, 99, 235, 0.24), var(--glass-highlight);
 }
 
-/* Classic Warm Manuscript Parchment Mode */
+/* Soft Glacial Ice-Blue Reading Mode */
 .parchment {
-  --bg-canvas: #F2E9D8;
-  --bg-surface: #FBF6EC;
-  --bg-surface-elevated: #E6DAC2;
-  --bg-hero-tint: #ECE1CC;
-  --border-subtle: rgba(74, 57, 32, 0.15);
-  --border-strong: rgba(74, 57, 32, 0.28);
-  --text-primary: #262018;
-  --text-secondary: #4D4233;
-  --text-muted: #6C5E4A;
-  --brand-forest: #1E3E31;
-  --brand-forest-hover: #295241;
-  --brand-forest-soft: rgba(30, 62, 49, 0.09);
-  --accent-gold: #8C6320;
-  --accent-gold-bright: #B88A3B;
-  --accent-gold-soft: rgba(140, 99, 32, 0.11);
-  --accent-saffron: #A15330;
-  --accent-saffron-soft: rgba(161, 83, 48, 0.10);
-  --shadow-editorial: 0 24px 60px -28px rgba(74, 57, 32, 0.22), 0 4px 16px -8px rgba(74, 57, 32, 0.10);
+  --bg-canvas: #E2ECF8;
+  --bg-surface: rgba(244, 249, 255, 0.84);
+  --bg-surface-elevated: rgba(212, 227, 247, 0.88);
+  --bg-hero-tint: #D7E5F6;
+  --border-subtle: rgba(18, 42, 78, 0.14);
+  --border-strong: rgba(18, 42, 78, 0.26);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(18, 42, 78, 0.05);
+  --text-primary: #102340;
+  --text-secondary: #2B456B;
+  --text-muted: #506C94;
+  --brand-forest: #173B70;
+  --brand-forest-hover: #214F93;
+  --brand-forest-soft: rgba(23, 59, 112, 0.10);
+  --accent-sky: #1D4ED8;
+  --accent-gold: #8E651F;
+  --accent-gold-bright: #C69B4B;
+  --accent-gold-soft: rgba(142, 101, 31, 0.12);
+  --accent-saffron: #1E4E8C;
+  --accent-saffron-soft: rgba(30, 78, 140, 0.10);
+  --aurora-1: rgba(59, 130, 246, 0.16);
+  --aurora-2: rgba(56, 189, 248, 0.14);
+  --aurora-3: rgba(99, 102, 241, 0.10);
+  --shadow-editorial: 0 22px 54px -24px rgba(16, 35, 64, 0.18), var(--glass-highlight);
 }
 
 html,
@@ -74,6 +94,15 @@ body {
   color: var(--text-primary);
   overscroll-behavior-y: none;
   scroll-behavior: smooth;
+}
+
+/* Celestial Aurora ambient mesh background */
+body {
+  background-image:
+    radial-gradient(ellipse 68% 48% at 12% 8%, var(--aurora-1), transparent 70%),
+    radial-gradient(ellipse 56% 44% at 88% 18%, var(--aurora-2), transparent 68%),
+    radial-gradient(ellipse 62% 52% at 52% 96%, var(--aurora-3), transparent 72%);
+  background-attachment: fixed;
 }
 
 .font-display {
@@ -94,20 +123,30 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Liquid Glass elevation & subtle specular rim */
 .editorial-shadow {
   box-shadow: var(--shadow-editorial);
 }
 
-.editorial-card {
+.editorial-card,
+.liquid-glass {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: var(--glass-highlight);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.editorial-card:hover {
+  border-color: var(--border-strong);
 }
 
 .editorial-divider {
   border-color: var(--border-subtle);
 }
 
-/* Subtle scrollbar for editorial reading areas */
+/* Refined celestial blue scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -118,7 +157,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(154, 111, 38, 0.28);
+  background: rgba(96, 165, 250, 0.30);
   border-radius: 9999px;
 }
 
@@ -134,9 +173,8 @@ body {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Accessible focus outlines */
 :focus-visible {
-  outline: 2px solid var(--accent-gold);
+  outline: 2px solid var(--accent-sky);
   outline-offset: 2px;
 }
 

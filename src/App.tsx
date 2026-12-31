@@ -70,7 +70,7 @@ const DEFAULT_PREFS: UserPreferences = {
   audioVoice: 'Kore',
   audioAutoScroll: false,
   interests: ['karma', 'peace'],
-  theme: 'light',
+  theme: 'dark',
   fontSize: 18,
   dailyGoal: 5,
   onboardingCompleted: true,

@@ -116,7 +116,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-hero-tint)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[var(--accent-gold-bright)]/15 blur-3xl"
+          className="pointer-events-none absolute -top-28 -right-20 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-sky-400/15 blur-3xl"
         />
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
@@ -393,7 +397,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* SECTION 4: ASK KRISHNA AI */}
       <section className="max-w-6xl mx-auto px-5 sm:px-8 py-20">
-        <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--brand-forest)] text-[#FAF7F0] p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div className="rounded-2xl border border-[var(--border-strong)] bg-gradient-to-br from-[#0F264D] via-[#133368] to-[#0B1B38] text-[#F1F5FC] p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center editorial-shadow">
           <div className="lg:col-span-6 space-y-5">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C182]">
               <Sparkles className="w-3.5 h-3.5" />
@@ -415,7 +419,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <a
                 href="/ask-krishna"
                 onClick={(e) => go(e, '/ask-krishna')}
-                className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#D6AD69] text-[#142820] text-sm font-semibold hover:bg-[#E5C182] transition-colors"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#DFBA74] text-[#081224] text-sm font-semibold hover:bg-[#ECCD91] transition-colors"
               >
                 Have a conversation
                 <ArrowRight className="w-4 h-4" />

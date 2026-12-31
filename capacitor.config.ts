@@ -21,13 +21,13 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1500,
-      backgroundColor: '#101B30',
+      launchShowDuration: 1200,
+      backgroundColor: '#081224',
       showSpinner: false,
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#101B30',
+      backgroundColor: '#0B1932',
     },
     LocalNotifications: {
       smallIcon: 'ic_stat_gitascroll',
